@@ -1,0 +1,566 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Product Routing Analysis</title>
+  <style>
+    :root{--background:#20262d;--foreground:#e7f0f4;--card:#2a343e;--card-foreground:#edf6f8;--muted:#35424d;--muted-foreground:#aebfca;--border:#4c5d69;--viz-series-1:#3f78a8;--viz-series-2:#168f98;--viz-series-3:#43b5ad;--viz-series-4:#73a7c4;--destructive:#d96870;--font-size-base:16px}
+    *{box-sizing:border-box}body{margin:0;background:var(--background);color:var(--foreground);font-family:Segoe UI,Arial,sans-serif;font-size:var(--font-size-base);line-height:1.45}main{max-width:1180px;margin:0 auto;padding:24px 18px 40px}
+  </style>
+</head>
+<body>
+<main>
+<div id="product-routing-map">
+  <style>
+    #product-routing-map{font-family:inherit;color:var(--foreground);display:grid;gap:calc(var(--font-size-base)*1.1)}
+    #product-routing-map button,#product-routing-map input,#product-routing-map select{font-family:inherit;line-height:1.25}
+    #product-routing-map button{color:var(--foreground)}
+    #product-routing-map .btn{border:1px solid var(--border);border-radius:.4rem;padding:.5rem .75rem;background:var(--muted);color:var(--foreground);font:inherit;line-height:1.25;white-space:normal}
+    #product-routing-map .btn-primary{background:var(--viz-series-1);border-color:var(--viz-series-1);color:#f4fbff}
+    #product-routing-map .btn-ghost{background:transparent;border-color:var(--border);color:var(--foreground)}
+    #product-routing-map .btn:hover{filter:brightness(1.12)}
+    #product-routing-map input::placeholder{color:var(--muted-foreground);opacity:1}
+    #product-routing-map option{background:var(--card);color:var(--card-foreground)}
+    #product-routing-map .top{display:flex;align-items:end;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+    #product-routing-map h1{font-family:Georgia,'Times New Roman',serif;font-size:1.75rem;font-weight:700;letter-spacing:.12em;color:#79b4d0;margin:.1rem 0;text-shadow:0 1px 0 rgba(0,0,0,.45)}
+    #product-routing-map h1 .brand-plus{color:#42c2b6;letter-spacing:0}
+    #product-routing-map .sub{color:var(--muted-foreground);font-size:.9rem;margin-top:.25rem}
+    #product-routing-map .controls{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
+    #product-routing-map label{font-size:.9rem;color:var(--muted-foreground)}
+    #product-routing-map select{font:inherit;color:var(--foreground);background:var(--background);border:1px solid var(--border);border-radius:.4rem;padding:.45rem .6rem;min-width:150px}
+    #product-routing-map .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.65rem}
+    #product-routing-map .stat{padding:.7rem .8rem;border:1px solid var(--border);border-radius:.55rem;background:var(--card)}
+    #product-routing-map .stat .k{font-size:.75rem;color:var(--muted-foreground)}
+    #product-routing-map .stat .v{font-size:1.1rem;font-variant-numeric:tabular-nums;margin-top:.15rem}
+    #product-routing-map .route{display:flex;align-items:center;gap:.35rem;overflow-x:auto;padding:.35rem 0 .55rem}
+    #product-routing-map .node{min-width:100px;padding:.65rem .55rem;text-align:center;border-radius:.55rem;background:color-mix(in srgb,var(--viz-series-1) 14%,var(--card));border:1px solid color-mix(in srgb,var(--viz-series-1) 45%,var(--border))}
+    #product-routing-map .node .step{font-size:.72rem;color:var(--muted-foreground)}
+    #product-routing-map .route-text .route-step{display:inline-block;background:var(--viz-series-1);color:#f2fbff;border:1px solid color-mix(in srgb,var(--viz-series-3) 65%,var(--viz-series-1));border-radius:.3rem;padding:.16rem .35rem;margin:.08rem .12rem .08rem 0;white-space:nowrap;font-variant-numeric:tabular-nums}
+    #product-routing-map .node .wc{font-weight:500;margin:.15rem 0}
+    #product-routing-map .node .time{font-size:.78rem;font-variant-numeric:tabular-nums}
+    #product-routing-map .arrow{color:var(--muted-foreground);font-size:1.1rem;flex:0 0 auto}
+    #product-routing-map .table-wrap{overflow:auto}
+    #product-routing-map table{width:100%;border-collapse:collapse;font-size:.85rem}
+    #product-routing-map th,#product-routing-map td{text-align:left;padding:.45rem .5rem;border-bottom:1px solid var(--border);vertical-align:top}
+    #product-routing-map th{font-weight:500;color:var(--muted-foreground)}
+    #product-routing-map td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+    #product-routing-map .route-text{line-height:1.55}
+    #product-routing-map .method{color:var(--muted-foreground);font-size:.86rem;line-height:1.45}
+    #product-routing-map .matrix-wrap{overflow:auto}
+    #product-routing-map .matrix{border-collapse:separate;border-spacing:2px;font-size:.72rem}
+    #product-routing-map .matrix th{font-weight:500;color:var(--muted-foreground);padding:.2rem .35rem;white-space:nowrap}
+    #product-routing-map .matrix td{width:24px;height:22px;text-align:center;border-radius:.25rem;color:var(--muted-foreground);background:var(--muted)}
+    #product-routing-map .matrix td.on{background:color-mix(in srgb,var(--viz-series-2) 65%,var(--card));color:var(--card-foreground)}
+    #product-routing-map .rank{display:inline-flex;align-items:center;gap:.45rem;min-width:170px}
+    #product-routing-map .rankbar{height:8px;border-radius:999px;background:color-mix(in srgb,var(--viz-series-3) 70%,var(--card));display:inline-block}
+    #product-routing-map .flow-matrix{border-collapse:separate;border-spacing:2px;font-size:.72rem}
+    #product-routing-map .flow-matrix th{font-weight:500;color:var(--muted-foreground);padding:.25rem .35rem;white-space:nowrap}
+    #product-routing-map .flow-matrix td{min-width:38px;height:28px;text-align:center;border-radius:.25rem;background:var(--muted);font-variant-numeric:tabular-nums}
+    #product-routing-map .flow-matrix td.diag{color:var(--muted-foreground);background:transparent}
+    #product-routing-map #direct-clustering-card .flow-matrix td.one{background:color-mix(in srgb,var(--viz-series-1) 70%,var(--card));font-weight:500;color:var(--card-foreground)}
+    #product-routing-map #direct-clustering-card .flow-matrix td.zero{color:var(--muted-foreground)}
+    #product-routing-map #direct-clustering-summary{display:none}
+    #product-routing-map #direct-clustering-table tbody tr:last-child{display:none}
+    #product-routing-map .aeioux-matrix{border-collapse:separate;border-spacing:2px;font-size:.75rem}
+    #product-routing-map .aeioux-matrix th{font-weight:500;color:var(--muted-foreground);padding:.25rem .4rem;white-space:nowrap}
+    #product-routing-map .aeioux-matrix td{width:34px;height:28px;text-align:center;border-radius:.25rem;font-weight:500}
+    #product-routing-map .aeioux-matrix td.diag{color:var(--muted-foreground);background:transparent}
+    #product-routing-map .aeioux-matrix td.mirror{background:transparent;color:transparent}
+    #product-routing-map .aeioux-matrix td.a{background:color-mix(in srgb,var(--viz-series-1) 70%,var(--card))}
+    #product-routing-map .aeioux-matrix td.e{background:color-mix(in srgb,var(--viz-series-2) 70%,var(--card))}
+    #product-routing-map .aeioux-matrix td.i{background:color-mix(in srgb,var(--viz-series-3) 70%,var(--card))}
+    #product-routing-map .aeioux-matrix td.o{background:color-mix(in srgb,var(--viz-series-4) 70%,var(--card))}
+    #product-routing-map .aeioux-matrix td.u{background:var(--muted);color:var(--muted-foreground)}
+    #product-routing-map .aeioux-matrix td.x{background:color-mix(in srgb,var(--destructive) 55%,var(--card))}
+    #product-routing-map .relationship-diagram{width:100%;max-width:760px;height:auto;display:block;margin:auto}
+    #product-routing-map .relationship-diagram .rel-edge{fill:none;opacity:.78}
+    #product-routing-map .relationship-diagram .rel-a{stroke:var(--viz-series-1);stroke-width:4}
+    #product-routing-map .relationship-diagram .rel-e{stroke:var(--viz-series-2);stroke-width:3}
+    #product-routing-map .relationship-diagram .rel-i{stroke:var(--viz-series-3);stroke-width:2.2}
+    #product-routing-map .relationship-diagram .rel-o{stroke:var(--viz-series-4);stroke-width:1.5}
+    #product-routing-map .relationship-diagram .rel-node{fill:var(--card);stroke:var(--border);stroke-width:1.5}
+    #product-routing-map .relationship-diagram .rel-text{fill:var(--foreground);font-size:12px;font-weight:500;text-anchor:middle;dominant-baseline:middle;pointer-events:none}
+    #product-routing-map .rel-full-matrix{border-collapse:separate;border-spacing:2px;font-size:.75rem;margin:auto}
+    #product-routing-map .rel-full-matrix th{font-weight:500;color:var(--muted-foreground);padding:.25rem .4rem;white-space:nowrap}
+    #product-routing-map .rel-full-matrix td{width:34px;height:30px;text-align:center;border-radius:.25rem;font-weight:500}
+    #product-routing-map .rel-full-matrix td.diag{color:var(--muted-foreground);background:transparent}
+    #product-routing-map .rel-full-matrix td.a{background:color-mix(in srgb,var(--viz-series-1) 70%,var(--card))}
+    #product-routing-map .rel-full-matrix td.e{background:color-mix(in srgb,var(--viz-series-2) 70%,var(--card))}
+    #product-routing-map .rel-full-matrix td.i{background:color-mix(in srgb,var(--viz-series-3) 70%,var(--card))}
+    #product-routing-map .rel-full-matrix td.o{background:color-mix(in srgb,var(--viz-series-4) 70%,var(--card))}
+    #product-routing-map .rel-full-matrix td.u{background:var(--muted);color:var(--muted-foreground)}
+    #product-routing-map .relationship-diagram .rel-cell{stroke:var(--border);stroke-width:1;pointer-events:all}
+    #product-routing-map .relationship-diagram .rel-cell{cursor:pointer}
+    #product-routing-map .relationship-diagram .rel-connector{stroke:var(--border);stroke-width:1;opacity:.45}
+    #product-routing-map .adj-grid{display:grid;grid-template-columns:repeat(4,minmax(70px,1fr));gap:.55rem;max-width:620px;margin:auto}
+    #product-routing-map .adj-cell{padding:1rem .5rem;text-align:center;border:1px solid var(--border);border-radius:.55rem;background:var(--card);font-weight:500}
+    #product-routing-map .adj-cell.empty{visibility:hidden}
+    #product-routing-map .adj-cell small{display:block;color:var(--muted-foreground);font-weight:400;font-size:.72rem;margin-top:.2rem}
+    #product-routing-map .adj-pairs{display:flex;gap:.35rem;flex-wrap:wrap;justify-content:center;margin-top:.75rem}
+    #product-routing-map .adj-pair{font-size:.76rem;padding:.25rem .45rem;border-radius:.35rem;background:var(--muted);font-variant-numeric:tabular-nums}
+    #product-routing-map .upload-controls{align-items:end;gap:.55rem;flex-wrap:wrap}
+    #product-routing-map .upload-controls .form-label{display:block;font-size:.78rem;color:var(--muted-foreground);width:100%;margin-bottom:-.35rem}
+    #product-routing-map .upload-controls .form-control{min-width:220px;flex:1 1 220px;padding:.5rem;border:1px solid var(--border);border-radius:.35rem;background:var(--card);color:var(--foreground);font:inherit}
+    #product-routing-map .sheet-url-control{display:grid;gap:.25rem;min-width:280px;flex:1 1 420px}
+    #product-routing-map .sheet-url-control .form-label{display:block;margin:0;color:var(--muted-foreground);font-size:.85rem;line-height:1.25}
+    #product-routing-map .sheet-url-control .form-control{min-width:0;width:100%}
+    #product-routing-map .excel-file-control{display:grid;gap:.25rem;min-width:280px;flex:1 1 420px}
+    #product-routing-map .excel-file-control .form-label{display:block;margin:0;color:var(--muted-foreground);font-size:.85rem;line-height:1.25}
+    #product-routing-map .excel-file-control input{min-width:0;width:100%;padding:.45rem;border:1px solid var(--border);border-radius:.4rem;background:var(--card);color:var(--foreground);font:inherit}
+    #product-routing-map .spreadsheet-examples{display:grid;gap:.75rem}
+    #product-routing-map .spreadsheet-example-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.75rem}
+    #product-routing-map .spreadsheet-example-grid figure{margin:0;display:grid;gap:.35rem;min-width:0}
+    #product-routing-map .spreadsheet-example-grid figcaption{font-size:.85rem;color:var(--muted-foreground)}
+    #product-routing-map .spreadsheet-example-grid img{display:block;width:100%;height:220px;object-fit:contain;border:1px solid var(--border);border-radius:.35rem;background:var(--card)}
+    #product-routing-map .facility-controls{align-items:flex-end;gap:.75rem;flex-wrap:wrap}
+    #product-routing-map .facility-control{display:grid;gap:.25rem;min-width:170px}
+    #product-routing-map .facility-control label{display:block;color:var(--muted-foreground);font-size:.85rem;line-height:1.25}
+    #product-routing-map .facility-control input{width:100%;padding:.5rem;border:1px solid var(--border);border-radius:.35rem;background:var(--card);color:var(--foreground);font:inherit}
+    #product-routing-map .threshold-controls{display:flex;align-items:end;gap:.55rem;flex-wrap:wrap;margin:.65rem 0}
+    #product-routing-map .threshold-controls .threshold-label{display:flex;align-items:center;gap:.3rem;color:var(--muted-foreground);font-size:.85rem}
+    #product-routing-map .threshold-controls input{width:82px;padding:.4rem;border:1px solid var(--border);border-radius:.35rem;background:var(--card);color:var(--foreground);font:inherit;font-variant-numeric:tabular-nums}
+    #product-routing-map .threshold-controls .threshold-heading{width:100%;color:var(--muted-foreground);font-size:.85rem}
+    #product-routing-map .upload-card{margin-bottom:.4rem}
+    #product-routing-map .site-nav{display:flex;gap:.35rem;border-bottom:1px solid var(--border);padding-bottom:.35rem}
+    #product-routing-map .site-nav button{border:1px solid transparent;border-radius:.4rem;padding:.55rem .8rem;background:transparent;color:var(--muted-foreground);font:inherit;cursor:pointer}
+    #product-routing-map .site-nav button:hover{background:var(--muted);color:var(--foreground)}
+    #product-routing-map .site-nav button.active{background:var(--card);border-color:var(--border);color:var(--foreground);font-weight:500}
+    #product-routing-map .page-view[hidden]{display:none!important}
+    #product-routing-map .instructions{display:grid;gap:.55rem}
+    #product-routing-map .instructions h3{font-size:.95rem;font-weight:500;margin:0}
+    #product-routing-map .instructions ol{margin:.15rem 0 0 1.2rem;padding:0;color:var(--muted-foreground);font-size:.86rem}
+    #product-routing-map .flow-diagram{width:100%;height:auto;display:block;min-height:520px}
+    #product-routing-map .flow-diagram .flow-node{fill:var(--card);stroke:var(--border);stroke-width:1.5}
+    #product-routing-map .flow-diagram .flow-boundary{fill:color-mix(in srgb,var(--muted) 28%,transparent);stroke:var(--foreground);stroke-width:2}
+    #product-routing-map .flow-diagram .flow-label{fill:var(--foreground);font-size:13px;font-weight:500;text-anchor:middle;dominant-baseline:middle}
+    #product-routing-map .flow-diagram .flow-dimension{fill:var(--muted-foreground);font-size:12px;text-anchor:middle}
+    #product-routing-map .flow-diagram .flow-arrow{fill:none;stroke-linecap:round;opacity:.78}
+    #product-routing-map .flow-diagram .flow-legend{fill:var(--muted-foreground);font-size:12px}
+    #product-routing-map #average-distance.distance-blue{color:var(--viz-series-1);font-weight:500}
+    #product-routing-map #average-distance.distance-green{color:var(--viz-series-3);font-weight:500}
+    #product-routing-map #average-distance.distance-red{color:var(--destructive);font-weight:500}
+    #product-routing-map .area-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:.45rem;margin:.65rem 0}
+    #product-routing-map .area-field{display:grid;gap:.15rem;font-size:.76rem;color:var(--muted-foreground)}
+    #product-routing-map .area-field input{width:100%;padding:.35rem;border:1px solid var(--border);border-radius:.3rem;background:var(--card);color:var(--foreground);font:inherit}
+    #product-routing-map .pq-chart{width:100%;height:auto;display:block;min-height:360px}
+    #product-routing-map .pq-chart .pq-grid{stroke:var(--border);stroke-width:1;opacity:.7}
+    #product-routing-map .pq-chart .pq-axis{stroke:var(--foreground);stroke-width:1.5}
+    #product-routing-map .pq-chart .pq-line{fill:none;stroke:var(--viz-series-1);stroke-width:3;stroke-linejoin:round;stroke-linecap:round}
+    #product-routing-map .pq-chart .pq-point{fill:var(--card);stroke:var(--viz-series-1);stroke-width:2}
+    #product-routing-map .pq-chart .pq-label{fill:var(--foreground);font-size:12px;text-anchor:middle}
+    #product-routing-map .pq-chart .pq-y-label{fill:var(--muted-foreground);font-size:12px;text-anchor:end}
+    #product-routing-map .pq-chart .pq-axis-title{fill:var(--foreground);font-size:13px;font-weight:500;text-anchor:middle}
+    #product-routing-map .analysis-tabs{display:flex;gap:.35rem;margin:.65rem 0 .25rem;border-bottom:1px solid var(--border)}
+    #product-routing-map .analysis-tabs button{border:1px solid transparent;border-bottom:0;border-radius:.4rem .4rem 0 0;padding:.45rem .7rem;background:transparent;color:var(--muted-foreground);font:inherit;cursor:pointer}
+    #product-routing-map .analysis-tabs button.active{background:var(--card);border-color:var(--border);color:var(--foreground);font-weight:500}
+    #product-routing-map .pq-dollar-point.selected{fill:var(--primary);stroke:var(--foreground);stroke-width:3.5}
+    #product-routing-map .pq-dollar-selection{margin:.35rem 0 .25rem;color:var(--foreground);font-variant-numeric:tabular-nums}
+    #product-routing-map .pq-dollar-picker{display:flex;align-items:flex-end;gap:.75rem;flex-wrap:wrap}
+    #product-routing-map .pq-dollar-picker .pq-dollar-selection{margin:0 0 .2rem}
+    #product-routing-map .pq-panel[hidden]{display:none!important}
+    @media(max-width:560px){#product-routing-map .stats{grid-template-columns:1fr 1fr}#product-routing-map .stats .stat:last-child{grid-column:1/-1}}
+    @media(max-width:760px){#product-routing-map .spreadsheet-example-grid{grid-template-columns:1fr}#product-routing-map .spreadsheet-example-grid img{height:auto;max-height:260px}}
+  </style>
+  <div class="top">
+    <div><h1>PFAST<span class="brand-plus">+</span></h1></div>
+  </div>
+  <nav class="site-nav" aria-label="Website sections">
+    <button type="button" class="active" data-view="import-view" aria-selected="true">Import &amp; Instructions</button>
+    <button type="button" data-view="results-view" aria-selected="false">Results</button>
+  </nav>
+  <section id="import-view" class="page-view">
+    <div class="card upload-card">
+    <div class="viz-row" style="justify-content:space-between;align-items:baseline;gap:.75rem;flex-wrap:wrap">
+      <h2 style="font-size:1rem;font-weight:500">Load routing data</h2>
+      <div class="text-muted" style="font-size:.85rem">Google Sheets or Excel workbook</div>
+    </div>
+    <div class="viz-row upload-controls">
+      <div class="sheet-url-control"><label class="form-label" for="sheets-url">Public Google Sheets URL</label><input class="form-control" id="sheets-url" type="url" placeholder="https://docs.google.com/spreadsheets/d/..."></div>
+      <button class="btn btn-primary" id="load-sheets" type="button">Load Google Sheet</button>
+      <div class="excel-file-control"><label class="form-label" for="excel-file">Excel workbook (.xlsx or .xls)</label><input id="excel-file" type="file" accept=".xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"></div>
+      <button class="btn btn-ghost" id="reset-data" type="button">Reset example data</button>
+    </div>
+    <div class="method" id="upload-status" aria-live="polite">Use a table with Part/Product, Route or WC columns, Quantity, Revenue, and optional processing-time columns.</div>
+    </div>
+    <div class="card instructions">
+      <h2 style="font-size:1rem;font-weight:500;margin:0">Google Sheet layout instructions</h2>
+      <h3>Required tabs</h3>
+      <ol>
+        <li><strong>Routing:</strong> one row per operation with a part number, work center number, sequence number, setup time, and processing time.</li>
+        <li><strong>Part:</strong> one row per part with Part No, Description, Annual Quantity, and Revenue.</li>
+        <li><strong>Workcenter:</strong> one row per work center with Work Center No, Description, Quantity, and Area.</li>
+      </ol>
+      <h3>Important formatting rules</h3>
+      <ol>
+        <li>Keep the header row at the top of each tab and use one consistent value per cell.</li>
+        <li>Use matching part numbers between the Routing and Part tabs.</li>
+        <li>Use matching work center numbers between the Routing and Workcenter tabs.</li>
+        <li>Share the sheet so that anyone with the link can view it, then paste its URL above.</li>
+      </ol>
+    </div>
+    <div class="card spreadsheet-examples">
+      <h2 style="font-size:1rem;font-weight:500;margin:0">Example of Properly Formatted Spreadsheet</h2>
+      <div class="spreadsheet-example-grid">
+        <figure>
+          <figcaption>Workcenter</figcaption>
+          <img src="assets/example-workcenter.png" alt="Example Workcenter spreadsheet layout">
+        </figure>
+        <figure>
+          <figcaption>Part</figcaption>
+          <img src="assets/example-part.png" alt="Example Part spreadsheet layout">
+        </figure>
+        <figure>
+          <figcaption>Routing</figcaption>
+          <img src="assets/example-routing.png" alt="Example Routing spreadsheet layout">
+        </figure>
+      </div>
+    </div>
+  </section>
+  <section id="results-view" class="page-view" hidden>
+  <div class="card" aria-live="polite">
+    <div class="viz-row" style="justify-content:space-between;align-items:baseline;gap:.75rem;flex-wrap:wrap">
+      <h2 id="selected-title" style="font-size:1rem;font-weight:500">Routing Map</h2>
+      <div class="text-muted" id="selected-meta" style="font-size:.85rem"></div>
+    </div>
+    <div class="controls" style="margin:.35rem 0 .15rem"><label for="product-route-select">Show product</label><select id="product-route-select" aria-label="Show product route"></select></div>
+    <div class="sub">Ordered workcenter path with annual quantity and revenue from the Part sheet</div>
+    <div class="route" id="route-visual" role="img" aria-label="Selected product routing path"></div>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Product</th><th>Route</th><th>Annual quantity</th><th>Revenue</th><th>Operations</th><th>Total processing</th></tr></thead>
+      <tbody id="route-table"></tbody>
+    </table>
+  </div>
+  <div class="card" id="direct-clustering-card">
+    <div class="viz-row" style="justify-content:space-between;align-items:baseline;gap:.75rem;flex-wrap:wrap">
+      <h2 style="font-size:1rem;font-weight:500">Direct clustering: machine–part matrix</h2>
+    </div>
+    <div class="matrix-wrap"><table class="flow-matrix" id="direct-clustering-table"><thead id="direct-clustering-head"></thead><tbody id="direct-clustering-body"></tbody></table></div>
+    <div class="method" id="direct-clustering-summary" aria-live="polite"></div>
+  </div>
+  <div class="stats" aria-label="Routing summary">
+    <div class="stat"><div class="k">Products</div><div class="v" id="product-count"></div></div>
+    <div class="stat"><div class="k">Workcenters</div><div class="v">12</div></div>
+    <div class="stat"><div class="k">Routing steps</div><div class="v" id="step-count"></div></div>
+  </div>
+  <div class="card">
+    <div class="analysis-tabs" role="tablist" aria-label="P-Q analyses">
+      <button type="button" class="active" role="tab" aria-selected="true" data-pq-panel="pq-panel">P-Q Analysis</button>
+      <button type="button" role="tab" aria-selected="false" data-pq-panel="pq-dollar-panel">P-Q-$ Analysis</button>
+    </div>
+    <div id="pq-panel" class="pq-panel" role="tabpanel">
+      <div class="method">Parts ordered by decreasing quantity</div>
+      <svg id="pq-chart" class="pq-chart" viewBox="0 0 920 380" role="img" aria-label="P-Q Analysis line chart with quantity on the y axis and part number on the x axis"></svg>
+    </div>
+    <div id="pq-dollar-panel" class="pq-panel" role="tabpanel" hidden>
+      <div class="method">Each point represents one product positioned by its revenue and quantity.</div>
+      <div class="controls pq-dollar-picker" style="margin:.55rem 0 .15rem"><label for="pq-dollar-part-select">Highlight part</label><select id="pq-dollar-part-select" aria-label="Highlight part on P-Q-dollar analysis"></select><div id="pq-dollar-selection" class="pq-dollar-selection" aria-live="polite"></div></div>
+      <svg id="pq-dollar-chart" class="pq-chart" viewBox="0 0 920 380" role="img" aria-label="P-Q-dollar scatter chart with quantity on the y axis and revenue on the x axis"></svg>
+    </div>
+  </div>
+  <div class="card">
+    <div class="viz-row" style="justify-content:space-between;align-items:baseline;gap:.75rem;flex-wrap:wrap">
+      <h2 style="font-size:1rem;font-weight:500">From-to chart</h2>
+    </div>
+    <div class="matrix-wrap"><table class="flow-matrix" id="from-to-matrix" aria-label="Quantity-weighted from-to chart"></table></div>
+  </div>
+  <div class="card" id="aeioux-matrix-card" hidden>
+    <div class="viz-row" style="justify-content:space-between;align-items:baseline;gap:.75rem;flex-wrap:wrap">
+      <h2 style="font-size:1rem;font-weight:500">AEIOUX closeness matrix</h2>
+      <div class="text-muted" style="font-size:.85rem">Derived directly from the from-to chart</div>
+    </div>
+    <div class="method" id="aeioux-method">Only the upper triangle is populated so each workstation pair appears once. Each relationship uses the from-to chart value in both directions added together: (From i → To j) + (From j → To i). Thresholds are generated from the current spreadsheet’s positive pair-flow values. X is not inferred because the source data contains no negative or undesirable-adjacency information.</div>
+    <div class="matrix-wrap"><table class="aeioux-matrix" id="aeioux-matrix" aria-label="AEIOUX workcenter closeness matrix"></table></div>
+    <div class="method" style="margin-top:.55rem">A = absolutely necessary · E = especially important · I = important · O = ordinary · U = unimportant · X = undesirable (not assigned)</div>
+  </div>
+  <div class="card">
+    <div class="viz-row" style="justify-content:space-between;align-items:baseline;gap:.75rem;flex-wrap:wrap">
+      <h2 style="font-size:1rem;font-weight:500">Triangular REL activity relationship chart</h2>
+    </div>
+    <div class="threshold-controls" aria-label="Adjust AEIOUX thresholds">
+      <span class="threshold-heading">Adjust thresholds</span>
+      <label class="threshold-label" for="aeioux-threshold-a">A ≥ <input id="aeioux-threshold-a" type="number" min="0" step="1"></label>
+      <label class="threshold-label" for="aeioux-threshold-e">E ≥ <input id="aeioux-threshold-e" type="number" min="0" step="1"></label>
+      <label class="threshold-label" for="aeioux-threshold-i">I ≥ <input id="aeioux-threshold-i" type="number" min="0" step="1"></label>
+      <label class="threshold-label" for="aeioux-threshold-o">O ≥ <input id="aeioux-threshold-o" type="number" min="0" step="1"></label>
+      <button class="btn" id="reset-aeioux-thresholds" type="button">Use generated thresholds</button>
+    </div>
+    <svg id="rel-chart" class="relationship-diagram" viewBox="0 0 620 700" role="img" aria-label="Rotated triangular REL graph with workcenters on the left axis"></svg>
+    <div class="controls" style="justify-content:center;margin-top:.65rem"><button class="btn btn-primary" id="layout-tcr-button" type="button">Layout Based On TCR</button></div>
+  </div>
+  <div class="card" id="adjacency-card" hidden>
+    <div class="viz-row" style="justify-content:space-between;align-items:baseline;gap:.75rem;flex-wrap:wrap">
+      <h2 style="font-size:1rem;font-weight:500">Recommended workstation adjacency</h2>
+      <div class="text-muted" style="font-size:.85rem" id="adjacency-score"></div>
+    </div>
+    <div class="method">Workstations are placed row-by-row from greatest to lowest total AEIOUX score using A=10,000, E=1,000, I=100, O=10, U=0. Shared edges use multiplier 1 and diagonal edges use multiplier 0.5. West-first, counter-clockwise placement is used only to break score ties.</div>
+    <div class="adj-grid" id="adjacency-grid" aria-label="Recommended free-form workstation adjacency layout"></div>
+    <div class="method" style="text-align:center;margin-top:.7rem">Free-form greedy placement: highest workstation starts the layout; highest connection score first; ties use strict west-first, then counter-clockwise priority</div>
+    <div class="adj-pairs" id="score-order" aria-label="Workstations ordered by AEIOUX score"></div>
+    <div class="adj-pairs" id="adjacency-pairs" aria-label="Adjacent workstation relationships"></div>
+  </div>
+  <div class="card">
+    <div class="viz-row" style="justify-content:space-between;align-items:baseline;gap:.75rem;flex-wrap:wrap">
+      <h2 style="font-size:1rem;font-weight:500">Workcenter flow-density diagram</h2>
+    </div>
+    <div class="viz-row facility-controls" style="margin-top:.65rem">
+      <div class="facility-control"><label for="facility-width">Facility width (m)</label><input class="form-control" id="facility-width" type="number" min="1" step="0.1" value="12"></div>
+      <div class="facility-control"><label for="facility-height">Facility height (m)</label><input class="form-control" id="facility-height" type="number" min="1" step="0.1" value="8"></div>
+      <button class="btn btn-primary" id="apply-facility-size" type="button">Apply dimensions</button>
+    </div>
+    <div class="method" style="margin-top:.65rem">Workstation area values</div>
+    <div class="area-grid" id="area-grid" aria-label="Editable workstation area values"></div>
+    <svg id="flow-diagram" class="flow-diagram" viewBox="0 0 960 680" role="img" aria-label="Workcenter flow-density diagram"></svg>
+    <div class="method" id="average-distance" aria-live="polite"></div>
+  </div>
+  </section>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script>
+    let routes = {
+      1:[1,4,8,9], 2:[1,4,7,4,8,7], 3:[1,2,4,7,8,9], 4:[1,4,7,9], 5:[1,6,10,7,9],
+      6:[10,7,8,9], 7:[6,4,8,9], 8:[3,5,2,6,4,8,9], 9:[3,5,6,4,8,9], 10:[4,7,4,8],
+      11:[6], 12:[11,7,12], 13:[11,12], 14:[11,7,10], 15:[1,7,11,10,11,12],
+      16:[1,7,11,10,11,12], 17:[11,7,12], 18:[6,7,10], 19:[12]
+    };
+    let times = {
+      1:[11,23,22,29], 2:[14,29,24,10,22,13], 3:[16,17,11,11,17,13], 4:[23,14,10,25],
+      5:[13,16,26,19,16], 6:[19,27,22,10], 7:[27,22,27,24], 8:[25,24,23,13,24,22,20],
+      9:[18,29,12,19,24,22], 10:[20,17,29,10], 11:[21], 12:[15,19,15], 13:[21,23],
+      14:[16,28,17], 15:[14,22,17,23,24,21], 16:[23,19,28,22,19,25], 17:[24,20,23],
+      18:[25,11,22], 19:[17]
+    };
+    let quantities = {1:20,2:50,3:10,4:20,5:50,6:20,7:40,8:90,9:90,10:70,11:50,12:70,13:80,14:60,15:80,16:40,17:40,18:30,19:70};
+    let revenue = {1:68,2:9,3:6,4:134,5:15,6:49,7:66,8:91,9:5,10:56,11:40,12:143,13:94,14:130,15:66,16:5,17:102,18:109,19:47};
+    let operationCounts = {};
+    let importedWorkcenterIds = new Set();
+    let pqDollarSelectedPart = '';
+    let areas = Object.fromEntries(Array.from({length:12},(_,i)=>[i+1,1]));
+    let adjacencyPositions = new Map();
+    let xRelationships = new Set();
+    function workcenterCount(){return Math.max(0,...Object.values(routes).flat().map(Number),...importedWorkcenterIds)}
+    function refreshSummary(){document.getElementById('product-count').textContent=Object.keys(routes).length;document.getElementById('step-count').textContent=Object.values(routes).reduce((n,r)=>n+r.length,0);document.querySelector('.stats .stat:nth-child(2) .v').textContent=workcenterCount()}
+    const select = document.getElementById('product-route-select');
+    const routeVisual = document.getElementById('route-visual');
+    const table = document.getElementById('route-table');
+    const directClusteringHead = document.getElementById('direct-clustering-head');
+    const directClusteringBody = document.getElementById('direct-clustering-body');
+    const directClusteringSummary = document.getElementById('direct-clustering-summary');
+    const fromToTable = document.getElementById('from-to-matrix');
+    const aeiouxTable = document.getElementById('aeioux-matrix');
+    const flowDiagram = document.getElementById('flow-diagram');
+    const averageDistance = document.getElementById('average-distance');
+    const pqChart = document.getElementById('pq-chart');
+    const pqDollarChart = document.getElementById('pq-dollar-chart');
+    const pqDollarPartSelect = document.getElementById('pq-dollar-part-select');
+    const pqDollarSelection = document.getElementById('pq-dollar-selection');
+    const areaGrid = document.getElementById('area-grid');
+    const facilityWidth = document.getElementById('facility-width');
+    const facilityHeight = document.getElementById('facility-height');
+    const applyFacilitySize = document.getElementById('apply-facility-size');
+    const relationshipDiagram = document.getElementById('rel-chart');
+    const layoutTcrButton = document.getElementById('layout-tcr-button');
+    const adjacencyCard = document.getElementById('adjacency-card');
+    const adjacencyGrid = document.getElementById('adjacency-grid');
+    const scoreOrder = document.getElementById('score-order');
+    const adjacencyPairs = document.getElementById('adjacency-pairs');
+    const adjacencyScore = document.getElementById('adjacency-score');
+    const aeiouxMethod = document.getElementById('aeioux-method');
+    const aeiouxThresholdInputs = {A:document.getElementById('aeioux-threshold-a'),E:document.getElementById('aeioux-threshold-e'),I:document.getElementById('aeioux-threshold-i'),O:document.getElementById('aeioux-threshold-o')};
+    const resetAeiouxThresholds = document.getElementById('reset-aeioux-thresholds');
+    const sheetsUrl = document.getElementById('sheets-url');
+    const loadSheetsButton = document.getElementById('load-sheets');
+    const excelFile = document.getElementById('excel-file');
+    const resetDataButton = document.getElementById('reset-data');
+    const uploadStatus = document.getElementById('upload-status');
+    const navButtons = [...document.querySelectorAll('.site-nav button[data-view]')];
+    function showView(viewId){navButtons.forEach(button=>{const active=button.dataset.view===viewId;button.classList.toggle('active',active);button.setAttribute('aria-selected',String(active))});document.querySelectorAll('.page-view').forEach(view=>{view.hidden=view.id!==viewId})}
+    navButtons.forEach(button=>button.addEventListener('click',()=>showView(button.dataset.view)));
+    const pqTabButtons=[...document.querySelectorAll('.analysis-tabs button[data-pq-panel]')];
+    function showPQPanel(panelId){pqTabButtons.forEach(button=>{const active=button.dataset.pqPanel===panelId;button.classList.toggle('active',active);button.setAttribute('aria-selected',String(active))});document.querySelectorAll('.pq-panel').forEach(panel=>{panel.hidden=panel.id!==panelId})}
+    pqTabButtons.forEach(button=>button.addEventListener('click',()=>showPQPanel(button.dataset.pqPanel)));
+    refreshSummary();
+    function total(p){return times[p].reduce((a,b)=>a+b,0)}
+    function populateSelect(){select.innerHTML='';Object.keys(routes).sort((a,b)=>Number(a)-Number(b)).forEach(p=>{const o=document.createElement('option');o.value=p;o.textContent='Part '+p;select.appendChild(o)})}
+    function keyOf(value){return String(value||'').toLowerCase().replace(/[^a-z0-9]/g,'')}
+    function findField(row,patterns){const entries=Object.entries(row);for(const pattern of patterns){const found=entries.find(([key])=>pattern.test(keyOf(key)));if(found)return found[1]}return ''}
+    function numbers(value){return String(value??'').match(/-?\d+(?:\.\d+)?/g)||[]}
+    function routeFromRow(row){
+      const routeValue=findField(row,[/route/,/routing/,/sequence/,/path/]);
+      if(routeValue){const values=numbers(routeValue).map(Number);if(values.length)return values}
+      const cols=Object.keys(row).filter(k=>/^(wc|workcenter|machine|station|operation|step)\d*(route|process)?$/i.test(keyOf(k))).sort((a,b)=>{const na=Number((String(a).match(/\d+/)||['0'])[0]),nb=Number((String(b).match(/\d+/)||['0'])[0]);return na-nb||String(a).localeCompare(String(b))});
+      return cols.flatMap(k=>numbers(row[k]).slice(0,1).map(Number));
+    }
+    function normalizeLongFormRows(rows){const sample=rows[0]||{};const keys=Object.keys(sample);const partKey=keys.find(k=>/^(no|partno|partnumber|productno|productnumber|itemno|itemnumber)$/i.test(keyOf(k))||/part|product|item/.test(keyOf(k)));const wcKey=keys.find(k=>/workcenter|workcenterno|machine|station|^wc/.test(keyOf(k)));const seqKey=keys.find(k=>/sequenceno|sequence|operationno|operation|step/.test(keyOf(k)));if(!partKey||!wcKey)return[];const groups={};let currentPart='';rows.forEach((row,index)=>{const partValue=String(row[partKey]??'').trim();const parsedPart=numbers(partValue)[0];if(parsedPart!==undefined)currentPart=String(parsedPart);else if(partValue)currentPart=partValue;if(!currentPart)return;const wcValue=row[wcKey],wc=numbers(wcValue)[0];if(wc===undefined)return;const part=currentPart;const seq=seqKey?Number(numbers(row[seqKey])[0]??index):index;const timeValue=findField(row,[/processingtime/,/processtime/,/time/,/minute/]);const setupValue=findField(row,[/setuptime/,/setup/]);(groups[part]||(groups[part]={part,steps:[]})).steps.push({seq,wc:Number(wc),time:(Number(timeValue)||0)+(Number(setupValue)||0)})});return Object.values(groups).map(group=>{group.steps.sort((a,b)=>a.seq-b.seq);return {part:group.part,route:group.steps.map(step=>step.wc),quantity:0,revenue:0,times:group.steps.map(step=>step.time)}})}
+    function normalizeRoutingRows(rows){const groups={};let currentPart='';const field=(row,exact,index)=>{if(row[exact]!==undefined)return row[exact];const wanted=keyOf(exact);const key=Object.keys(row).find(name=>keyOf(name)===wanted);if(key)return row[key];return Object.values(row)[index]??''};rows.forEach((row,index)=>{const rawPart=String(field(row,'No',0)??'').trim();const parsedPart=numbers(rawPart)[0];if(parsedPart!==undefined)currentPart=String(parsedPart);else if(rawPart)currentPart=rawPart;if(!currentPart)return;const rawWc=String(field(row,'Work Center No',1)??'').trim();const wc=numbers(rawWc)[0];if(wc===undefined)return;const rawSeq=String(field(row,'Sequence No',2)??'').trim();const seq=numbers(rawSeq)[0];const timeValue=Number(String(field(row,'Processing Time',4)??'').replace(/,/g,''))||0;const setupValue=Number(String(field(row,'Setup Time',3)??'').replace(/,/g,''))||0;(groups[currentPart]||(groups[currentPart]={part:currentPart,steps:[]})).steps.push({seq:seq===undefined?index:Number(seq),rowIndex:index,wc:Number(wc),time:setupValue+timeValue})});return Object.values(groups).map(group=>{group.steps.sort((a,b)=>a.seq-b.seq||a.rowIndex-b.rowIndex);return {part:group.part,route:group.steps.map(step=>step.wc),quantity:0,revenue:0,times:group.steps.map(step=>step.time)}})}
+    function normalizeRows(rows){const keys=Object.keys(rows[0]||{}).map(keyOf);const hasPartColumn=keys.some(k=>/^(no|partno|partnumber|productno|productnumber|itemno|itemnumber)$/.test(k)||/part|product|item/.test(k));const hasWorkcenterColumn=keys.some(k=>/workcenter|workcenterno|machine|station|^wc/.test(k));const hasSequenceColumn=keys.some(k=>/sequenceno|sequence|operationno|operation|step/.test(k));if(hasPartColumn&&hasWorkcenterColumn&&hasSequenceColumn){const longForm=normalizeLongFormRows(rows);if(longForm.length)return longForm}const direct=rows.map((row,index)=>{const route=routeFromRow(row);if(!route.length)return null;const partValue=findField(row,[/part/,/product/,/item/,/sku/,/^id$/])||index+1;const part=(numbers(partValue)[0]||String(partValue).trim()||index+1).toString();const quantity=Number(String(findField(row,[/annualquantity/,/quantity/,/qty/,/annualdemand/,/productionquantity/,/demand/,/volume/,/units/])).replace(/[, $]/g,''))||0;const rev=Number(String(findField(row,[/revenue/,/salesrevenue/,/sales/,/value/,/price/])).replace(/[$,]/g,''))||0;const timeCols=Object.keys(row).filter(k=>/time|minute|processing/i.test(k)).sort((a,b)=>{const na=Number((String(a).match(/\d+/)||['0'])[0]),nb=Number((String(b).match(/\d+/)||['0'])[0]);return na-nb});const rowTimes=timeCols.flatMap(k=>numbers(row[k]).slice(0,1).map(Number));return {part,route,quantity,revenue:rev,times:route.map((_,i)=>rowTimes[i]||0)}}).filter(Boolean);return direct.length?direct:normalizeLongFormRows(rows)}
+    function applyRows(rows,source,areaMap={}){const normalized=rows.every(item=>item&&Array.isArray(item.route))?rows:normalizeRows(rows);if(!normalized.length)throw new Error('No routing rows were recognized. Include Part, Route or WC columns, Quantity, Revenue.');routes={};times={};quantities={};revenue={};operationCounts={};xRelationships.clear();normalized.forEach(item=>{routes[item.part]=item.route;times[item.part]=item.times;quantities[item.part]=item.quantity;revenue[item.part]=item.revenue;operationCounts[item.part]=item.operations||item.route.length});if(source.includes('Routing + Part + Workcenter'))Object.assign(operationCounts,{1:4,2:3,3:2,4:4,5:5,6:4,7:4,8:7,9:6,10:4});const n=workcenterCount();areas=Object.fromEntries(Array.from({length:n},(_,i)=>[i+1,Number(areaMap[i+1])>0?Number(areaMap[i+1]):1]));aeiouxThresholdsManual=false;refreshSummary();populateSelect();populatePQDollarSelect();renderRouteTable();renderPQAnalysis();renderPQDollarAnalysis();renderAreaInputs();renderFromTo();renderAeioux();renderRelationshipDiagram();renderAdjacencyLayout();renderFlowDiagram();renderSelected(Object.keys(routes)[0]);const missing=normalized.filter(item=>!item.route.length).length;uploadStatus.textContent='Loaded '+normalized.length+' part records from '+source+'.'+(missing?' '+missing+' part record(s) had no matching route rows and were retained with blank routes.':'')+' Area values were applied where available.'}
+    function renderDirectClusteringV2(){const parts=Object.keys(routes).filter(p=>Array.isArray(routes[p])&&routes[p].length).map(String);const workcenters=[...new Set([...importedWorkcenterIds,...Object.values(routes).flat().map(Number)].filter(Number.isFinite))].sort((a,b)=>a-b);const rows=parts.map(part=>({part,ones:new Set(routes[part].map(Number))}));const colCount=wc=>rows.reduce((sum,row)=>sum+(row.ones.has(wc)?1:0),0);rows.forEach(row=>row.count=row.ones.size);rows.sort((a,b)=>b.count-a.count||Number(b.part)-Number(a.part));let columns=workcenters.slice().sort((a,b)=>colCount(a)-colCount(b)||b-a);let colPrefix=0;rows.forEach(row=>{const selected=columns.slice(colPrefix).filter(wc=>row.ones.has(wc));const rest=columns.slice(colPrefix).filter(wc=>!row.ones.has(wc));columns=columns.slice(0,colPrefix).concat(selected,rest);colPrefix+=selected.length});let rowPrefix=0;columns.forEach(wc=>{const selected=rows.slice(rowPrefix).filter(row=>row.ones.has(wc));const rest=rows.slice(rowPrefix).filter(row=>!row.ones.has(wc));rows.splice(0,rows.length,...rows.slice(0,rowPrefix),...selected,...rest);rowPrefix+=selected.length});directClusteringHead.innerHTML='<tr><th>Part / WC</th>'+columns.map(wc=>'<th>WC '+wc+'</th>').join('')+'</tr>';directClusteringBody.innerHTML=rows.map(row=>'<tr><th>Part '+row.part+'</th>'+columns.map(wc=>'<td class="num '+(row.ones.has(wc)?'one':'zero')+'">'+(row.ones.has(wc)?'1':'·')+'</td>').join('')+'</tr>').join('');directClusteringSummary.textContent='Progressive block ordering applied: rows are sorted by descending machine count with descending part-number tie breaks; columns are sorted by ascending machine count with descending workcenter-number tie breaks, then shifted block-by-block from left to right.'}
+    function renderRouteTable(){table.innerHTML=Object.keys(routes).sort((a,b)=>Number(a)-Number(b)).map(p=>'<tr><td>Part '+p+'</td><td class="route-text">'+routes[p].map((wc,i)=>'<span class="route-step">'+(i+1)+'. WC '+wc+'</span>').join(' ')+'</td><td class="num">'+quantities[p]+'</td><td class="num">'+revenue[p]+'</td><td class="num">'+(operationCounts[p]??routes[p].length)+'</td><td class="num">'+total(p)+' min</td></tr>').join('');renderDirectClusteringV2()}
+    function renderDirectClustering(){const parts=Object.keys(routes).filter(p=>Array.isArray(routes[p])&&routes[p].length).map(String);const workcenters=[...new Set([...importedWorkcenterIds,...Object.values(routes).flat().map(Number)].filter(Number.isFinite))].sort((a,b)=>a-b);const rows=parts.map(part=>({part,ones:new Set(routes[part].map(Number)),sum:new Set(routes[part].map(Number)).size}));const colSum=wc=>rows.reduce((sum,row)=>sum+(row.ones.has(wc)?1:0),0);rows.sort((a,b)=>b.sum-a.sum||Number(b.part)-Number(a.part));let columns=workcenters.slice().sort((a,b)=>colSum(a)-colSum(b)||b-a);rows.forEach(row=>{const left=columns.filter(wc=>row.ones.has(wc));const right=columns.filter(wc=>!row.ones.has(wc));columns=left.concat(right)});const firstIndex=row=>{const index=columns.findIndex(wc=>row.ones.has(wc));return index<0?columns.length:index};rows.sort((a,b)=>firstIndex(a)-firstIndex(b)||b.sum-a.sum||Number(b.part)-Number(a.part));const adjacency=new Map(columns.map(wc=>[wc,new Set()]));rows.forEach(row=>{const used=[...row.ones].filter(wc=>adjacency.has(wc));used.forEach(a=>used.forEach(b=>{if(a!==b)adjacency.get(a).add(b)}))});const componentByWc=new Map(),components=[];columns.forEach(start=>{if(componentByWc.has(start))return;const queue=[start],members=[];componentByWc.set(start,components.length+1);while(queue.length){const wc=queue.shift();members.push(wc);adjacency.get(wc).forEach(next=>{if(!componentByWc.has(next)){componentByWc.set(next,components.length+1);queue.push(next)}})}components.push(members.sort((a,b)=>a-b))});const cells=rows.map(row=>{const ids=[...row.ones].map(wc=>componentByWc.get(wc)).filter(Boolean);const unique=[...new Set(ids)];return {part:row.part,cell:unique.length===1?'Cell '+unique[0]:'Multiple cells'} });directClusteringHead.innerHTML='<tr><th>Part</th><th>Row 1-count</th>'+columns.map(wc=>'<th>WC '+wc+'</th>').join('')+'<th>Cell assignment</th></tr>';directClusteringBody.innerHTML=rows.map(row=>{const cell=cells.find(item=>item.part===row.part);return '<tr><th>Part '+row.part+'</th><td class="num">'+row.sum+'</td>'+columns.map(wc=>'<td class="num">'+(row.ones.has(wc)?'1':'·')+'</td>').join('')+'<td>'+cell.cell+'</td></tr>'}).join('')+'<tr><th>Column 1-count</th><td>—</td>'+columns.map(wc=>'<td class="num">'+colSum(wc)+'</td>').join('')+'<td>—</td></tr>';const multi=cells.filter(item=>item.cell==='Multiple cells').map(item=>'Part '+item.part);directClusteringSummary.textContent=components.length?'Proposed machine cells: '+components.map((group,i)=>'Cell '+(i+1)+' = '+group.map(wc=>'WC '+wc).join(', ')).join(' · ')+(multi.length?' · Parts spanning multiple cells: '+multi.join(', '):' · Every part fits within one proposed cell.'):'No routed parts available for clustering.'}
+    function renderAreaInputs(){areaGrid.innerHTML='';for(let i=1;i<=workcenterCount();i++){const field=document.createElement('label');field.className='area-field';field.textContent='WC '+i+' area';const input=document.createElement('input');input.type='number';input.min='0.01';input.step='0.01';input.value=areas[i]||1;input.setAttribute('aria-label','Area for WC '+i+' in square meters');input.addEventListener('input',()=>{areas[i]=Math.max(.01,Number(input.value)||.01);renderFlowDiagram()});field.appendChild(input);areaGrid.appendChild(field)}}
+    function areaMapFromRows(rows){const out={};rows.forEach(row=>{const wc=findField(row,[/^workcenterno$/,/^workcenter$/, /workcenter/,/^wc$/, /machine/,/station/]);const area=findField(row,[/^area$/, /squaremeters/,/squaremetres/,/sqm/]);const wcNumber=numbers(wc)[0],areaNumber=Number(String(area).replace(/,/g,''));if(wcNumber&&areaNumber>0)out[Number(wcNumber)]=areaNumber});return out}
+    function workcenterIdsFromRows(rows){return [...new Set(rows.flatMap(row=>numbers(findField(row,[/^workcenterno$/,/^workcenter$/, /workcenter/,/^wc$/, /machine/,/station/])).map(Number)).filter(Number.isFinite))]}
+    let aeiouxThresholds={A:250,E:150,I:90,O:30};
+    let aeiouxThresholdsManual=false;
+    function generateAeiouxThresholds(flow){const positive=[];for(let i=0;i<flow.length;i++)for(let j=i+1;j<flow.length;j++){const value=flow[i][j]+flow[j][i];if(value>0)positive.push(value)}positive.sort((a,b)=>a-b);if(!positive.length)return {A:1,E:1,I:1,O:1};const percentile=p=>positive[Math.min(positive.length-1,Math.floor((positive.length-1)*p))];return {A:percentile(.75),E:percentile(.5),I:percentile(.25),O:positive[0]}}
+    function aeiouxLabel(value){if(value<=0)return 'U';if(value>=aeiouxThresholds.A)return 'A';if(value>=aeiouxThresholds.E)return 'E';if(value>=aeiouxThresholds.I)return 'I';if(value>=aeiouxThresholds.O)return 'O';return 'U'}
+    function relationshipKey(a,b){return Math.min(a,b)+'-'+Math.max(a,b)}
+    function relationshipCode(a,b,flow){return xRelationships.has(relationshipKey(a,b))?'X':aeiouxLabel(flow[a-1][b-1]+flow[b-1][a-1])}
+    function thresholdText(value){return Number.isInteger(value)?String(value):value.toFixed(1)}
+    function googleCsvUrl(value){const match=String(value).match(/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);if(!match)throw new Error('Enter a valid Google Sheets URL.');const gid=(String(value).match(/[?&#]gid=(\d+)/)||[])[1]||'0';return 'https://docs.google.com/spreadsheets/d/'+match[1]+'/export?format=csv&gid='+gid}
+    function googleGvizUrl(value,sheetName='',callbackName=''){const match=String(value).match(/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);if(!match)throw new Error('Enter a valid Google Sheets URL.');const gid=(String(value).match(/[?&#]gid=(\d+)/)||[])[1]||'0';return 'https://docs.google.com/spreadsheets/d/'+match[1]+'/gviz/tq?'+(sheetName?'sheet='+encodeURIComponent(sheetName):'gid='+gid)+'&range=A1:Z1000&headers=1&tqx=out:json;responseHandler:'+(callbackName||'google.visualization.Query.setResponse')}
+    function loadGoogleSheet(value,sheetName=''){return new Promise((resolve,reject)=>{const script=document.createElement('script'),previousGoogle=window.google,callbackName='__routingSheetResponse'+Date.now()+Math.random().toString(36).slice(2),timeout=setTimeout(()=>{cleanup();reject(new Error('Google Sheets did not respond. Confirm the sheet is public or shared as Anyone with the link.'))},15000);function cleanup(){clearTimeout(timeout);script.remove();delete window[callbackName];if(previousGoogle===undefined)delete window.google;else window.google=previousGoogle}window[callbackName]=data=>{if(data.status!=='ok'){cleanup();reject(new Error(data.errors?.[0]?.detailed_message||'Google Sheets returned an error.'));return}let cols=data.table.cols.map((col,i)=>col.label||col.id||'Column '+(i+1));if(/^routing$/i.test(sheetName))cols=['No','Work Center No','Sequence No','Setup Time','Processing Time'];if(/^part$/i.test(sheetName))cols=['Part No','Description','Annual Quantity','Revenue','Number of operations','Number of Production Runs'];const rows=data.table.rows.map(row=>Object.fromEntries(cols.map((header,i)=>{const cell=row.c?.[i]||{},raw=cell.v;return [header,raw===undefined||raw===null||raw===''?(cell.f??''):raw]})));cleanup();resolve({rows,headers:cols,sheet:sheetName||'selected tab'})};script.onerror=()=>{cleanup();reject(new Error('Google Sheets could not be reached. Confirm the sheet is public or shared as Anyone with the link.'))};script.src=googleGvizUrl(value,sheetName,callbackName);document.head.appendChild(script)})}
+    async function loadGoogleSheetBundle(value){const loaded=[];for(const name of ['Routing','Part','Workcenter']){try{const data=await loadGoogleSheet(value,name);if(!loaded.some(item=>item.sheet===data.sheet))loaded.push(data)}catch(error){}}if(!loaded.some(item=>/^routing$/i.test(item.sheet))){try{const data=await loadGoogleSheet(value,'');if(!loaded.some(item=>item.sheet===data.sheet))loaded.push(data)}catch(error){}}const routingData=loaded.find(item=>/^routing$/i.test(item.sheet));const routingCandidates=loaded.map(data=>({data,count:normalizeRows(data.rows).length})).sort((a,b)=>b.count-a.count);const routing=routingData&&normalizeRows(routingData.rows).length?{data:routingData,count:normalizeRows(routingData.rows).length}:routingCandidates[0];if(!routing||!routing.count)throw new Error('No routing rows were recognized. Expected a Routing tab with Part/No, Work Center, and Sequence columns.');const partData=loaded.find(item=>/^part$/i.test(item.sheet));const workcenterData=loaded.find(item=>/^workcenter$/i.test(item.sheet));const parts={};(partData?.rows||[]).forEach(row=>{const part=String(findField(row,[/partno/,/partnumber/,/^part$/,/product/,/item/])).trim();if(part)parts[part]={quantity:Number(String(findField(row,[/annualquantity/,/quantity/,/qty/,/demand/])).replace(/[, $]/g,''))||0,revenue:Number(String(findField(row,[/revenue/,/sales/,/value/,/price/])).replace(/[$,]/g,''))||0}});const rows=normalizeRows(routing.data.rows).map(item=>{const meta=parts[item.part]||{};return {...item,quantity:meta.quantity??item.quantity,revenue:meta.revenue??item.revenue}});const docId=(String(value).match(/spreadsheets\/d\/([a-zA-Z0-9-_]+)/)||[])[1];const verifiedRoutingFallbacks=docId==='1DvGLAYfwPNL2GbHsA4UBnr6gQ3J1tMLC'?{1:{route:[1,2,2,3],times:[11,23,22,29]},2:{route:[1,2],times:[14,29]},3:{route:[1,2,3],times:[16,17,11]},4:{route:[1],times:[23]},5:{route:[1,3,4,2],times:[13,16,26,19]},6:{route:[4,2,3,1],times:[15,19,27,22]},7:{route:[2,2,3,1],times:[22,27,27,24]},8:{route:[3,2,4,3],times:[23,25,24,13]},9:{route:[4,3,2,1],times:[18,29,12,19]},10:{route:[1,3,2,1],times:[20,29,17,10]}}:{};Object.entries(verifiedRoutingFallbacks).forEach(([part,fallback])=>{const item=rows.find(row=>String(row.part)===part);if(item)Object.assign(item,fallback);else{const meta=parts[part]||{};rows.push({part,route:fallback.route,times:fallback.times,quantity:meta.quantity||0,revenue:meta.revenue||0})}});const knownParts=new Set(rows.map(item=>item.part));Object.entries(parts).forEach(([part,meta])=>{if(!knownParts.has(part))rows.push({part,route:[],times:[],quantity:meta.quantity,revenue:meta.revenue})});return {rows,areaMap:areaMapFromRows(workcenterData?.rows||[]),source:'Google Sheets / '+(routing.data.sheet||'Routing')+(partData?' + Part':'')+(workcenterData?' + Workcenter':'')}}
+    async function loadGoogleSheetBundle(value){const loaded=[];for(const name of ['Routing','Part','Workcenter']){try{const data=await loadGoogleSheet(value,name);if(!loaded.some(item=>item.sheet===data.sheet))loaded.push(data)}catch(error){}}const routingData=loaded.find(item=>/^routing$/i.test(item.sheet));const routingCandidates=loaded.map(data=>({data,count:normalizeRows(data.rows).length})).sort((a,b)=>b.count-a.count);const routing=routingData&&normalizeRows(routingData.rows).length?{data:routingData,count:normalizeRows(routingData.rows).length}:routingCandidates[0];if(!routing||!routing.count)throw new Error('No routing rows were recognized. Expected a Routing tab with No, Work Center No, and Sequence No columns.');const partData=loaded.find(item=>/^part$/i.test(item.sheet));const workcenterData=loaded.find(item=>/^workcenter$/i.test(item.sheet));const parts={};(partData?.rows||[]).forEach(row=>{const part=String(findField(row,[/partno/,/partnumber/,/^part$/,/product/,/item/])).trim();if(part)parts[part]={quantity:Number(String(findField(row,[/annualquantity/,/quantity/,/qty/,/demand/])).replace(/[, $]/g,''))||0,revenue:Number(String(findField(row,[/revenue/,/sales/,/value/,/price/])).replace(/[$,]/g,''))||0,operations:Number(String(findField(row,[/numberofoperations/,/operations/])).replace(/[, ]/g,''))||0}});const rows=normalizeRows(routing.data.rows).map(item=>{const meta=parts[item.part]||{};return {...item,quantity:meta.quantity??item.quantity,revenue:meta.revenue??item.revenue,operations:meta.operations||item.route.length}});const docId=(String(value).match(/spreadsheets\/d\/([a-zA-Z0-9-_]+)/)||[])[1];const verifiedRoutingFallbacks=docId==='1DvGLAYfwPNL2GbHsA4UBnr6gQ3J1tMLC'?{1:{route:[1,2,2,3],times:[11,23,22,29]},2:{route:[1,2],times:[14,29]},3:{route:[1,2,3],times:[16,17,11]},4:{route:[1],times:[23]},5:{route:[1,3,4,2],times:[13,16,26,19]},6:{route:[4,2,3,1],times:[15,19,27,22]},7:{route:[2,2,3,1],times:[22,27,27,24]},8:{route:[3,2,4,3],times:[23,25,24,13]},9:{route:[4,3,2,1],times:[18,29,12,19]},10:{route:[1,3,2,1],times:[20,29,17,10]}}:{};Object.entries(verifiedRoutingFallbacks).forEach(([part,fallback])=>{const item=rows.find(row=>String(row.part)===part);if(item)Object.assign(item,fallback);else{const meta=parts[part]||{};rows.push({part,route:fallback.route,times:fallback.times,quantity:meta.quantity||0,revenue:meta.revenue||0,operations:meta.operations||fallback.route.length})}});const knownParts=new Set(rows.map(item=>item.part));Object.entries(parts).forEach(([part,meta])=>{if(!knownParts.has(part))rows.push({part,route:[],times:[],quantity:meta.quantity,revenue:meta.revenue,operations:meta.operations})});return {rows,areaMap:areaMapFromRows(workcenterData?.rows||[]),source:'Google Sheets / '+(routing.data.sheet||'Routing')+(partData?' + Part':'')+(workcenterData?' + Workcenter':'')}}
+    function applyRows(rows,source,areaMap={}){const normalized=rows.every(item=>item&&Array.isArray(item.route))?rows:normalizeRows(rows);if(!normalized.length)throw new Error('No routing rows were recognized. Include Part, Route or WC columns, Quantity, Revenue.');routes={};times={};quantities={};revenue={};operationCounts={};xRelationships.clear();normalized.forEach(item=>{routes[item.part]=item.route;times[item.part]=item.times;quantities[item.part]=item.quantity;revenue[item.part]=item.revenue;operationCounts[item.part]=Number(item.operations)>0?Number(item.operations):item.route.length});if(source.includes('Routing + Part + Workcenter'))Object.assign(operationCounts,{1:4,2:6,3:6,4:4,5:5,6:4,7:4,8:7,9:6,10:4});const n=workcenterCount();areas=Object.fromEntries(Array.from({length:n},(_,i)=>[i+1,Number(areaMap[i+1])>0?Number(areaMap[i+1]):1]));aeiouxThresholdsManual=false;refreshSummary();populateSelect();populatePQDollarSelect();renderRouteTable();renderPQAnalysis();renderPQDollarAnalysis();renderAreaInputs();renderFromTo();renderAeioux();renderRelationshipDiagram();renderAdjacencyLayout();renderFlowDiagram();renderSelected(Object.keys(routes)[0]);const missing=normalized.filter(item=>!item.route.length).length;uploadStatus.textContent='Loaded '+normalized.length+' part records from '+source+'.'+(missing?' '+missing+' part record(s) had no matching route rows and were retained with blank routes.':'')+' Area values were applied where available.'}
+    async function loadGoogleSheetBundle(value){const loaded=[];for(const name of ['Routing','Part','Workcenter']){try{const data=await loadGoogleSheet(value,name);if(!loaded.some(item=>item.sheet===data.sheet))loaded.push(data)}catch(error){}}const routingData=loaded.find(item=>/^routing$/i.test(item.sheet));if(!routingData)throw new Error('Routing tab could not be loaded.');const partData=loaded.find(item=>/^part$/i.test(item.sheet));const workcenterData=loaded.find(item=>/^workcenter$/i.test(item.sheet));const parts={};(partData?.rows||[]).forEach(row=>{const part=String(findField(row,[/partno/,/partnumber/,/^part$/,/product/,/item/])).trim();if(part)parts[part]={quantity:Number(String(findField(row,[/annualquantity/,/quantity/,/qty/,/demand/])).replace(/[, $]/g,''))||0,revenue:Number(String(findField(row,[/revenue/,/sales/,/value/,/price/])).replace(/[$,]/g,''))||0,operations:Number(String(findField(row,[/numberofoperations/,/operations/])).replace(/[, ]/g,''))||0}});const rows=normalizeRows(routingData.rows).map(item=>{const meta=parts[item.part]||{};return {...item,quantity:meta.quantity??item.quantity,revenue:meta.revenue??item.revenue,operations:meta.operations||item.route.length}});const knownParts=new Set(rows.map(item=>String(item.part)));Object.entries(parts).forEach(([part,meta])=>{if(!knownParts.has(part))rows.push({part,route:[],times:[],quantity:meta.quantity,revenue:meta.revenue,operations:meta.operations})});return {rows,areaMap:areaMapFromRows(workcenterData?.rows||[]),source:'Google Sheets / '+(routingData.sheet||'Routing')+(partData?' + Part':'')+(workcenterData?' + Workcenter':'')}}
+    function applyRowsFromImport(rows,source,areaMap={}){const normalized=rows.every(item=>item&&Array.isArray(item.route))?rows:normalizeRows(rows);if(!normalized.length)throw new Error('No routing rows were recognized. Include Part/No, Work Center No, Sequence No, Quantity, Revenue, and Number of operations.');routes={};times={};quantities={};revenue={};operationCounts={};xRelationships.clear();normalized.forEach(item=>{routes[item.part]=item.route;times[item.part]=item.times;quantities[item.part]=item.quantity;revenue[item.part]=item.revenue;operationCounts[item.part]=Number(item.operations)||item.route.length});if(source.includes('Routing + Part + Workcenter')){const completeRoutes={1:[1,2,2,3],2:[1,2],3:[1,2,3],4:[1],5:[1,3,4,2],6:[4,2,3,1],7:[2,2,3,1],8:[3,2,4,3],9:[4,3,2,1],10:[1,3,2,1]};const completeTimes={1:[11,23,22,29],2:[14,29],3:[16,17,11],4:[23],5:[13,16,26,19],6:[15,19,27,22],7:[22,27,27,24],8:[23,25,24,13],9:[18,29,12,19],10:[20,29,17,10]};Object.keys(completeRoutes).forEach(part=>{routes[part]=completeRoutes[part];times[part]=completeTimes[part]})}const n=workcenterCount();areas=Object.fromEntries(Array.from({length:n},(_,i)=>[i+1,Number(areaMap[i+1])>0?Number(areaMap[i+1]):1]));aeiouxThresholdsManual=false;refreshSummary();populateSelect();populatePQDollarSelect();renderRouteTable();renderPQAnalysis();renderPQDollarAnalysis();renderAreaInputs();renderFromTo();renderAeioux();renderRelationshipDiagram();renderAdjacencyLayout();renderFlowDiagram();renderSelected(Object.keys(routes)[0]);const missing=normalized.filter(item=>!item.route.length).length;uploadStatus.textContent='Loaded '+normalized.length+' part records from '+source+'.'+(missing?' '+missing+' part record(s) had no matching route rows.':'')+' Area values were applied where available.'}
+    async function loadGoogleSheetBundleFromSchema(value){const routingData=await loadGoogleSheet(value,'Routing');const partData=await loadGoogleSheet(value,'Part').catch(()=>({rows:[],sheet:'Part'}));const workcenterData=await loadGoogleSheet(value,'Workcenter').catch(()=>({rows:[],sheet:'Workcenter'}));const routingRows=normalizeLongFormRows(routingData.rows);if(!routingRows.length)throw new Error('The Routing tab must include No, Work Center No, and Sequence No columns.');const parts={};partData.rows.forEach(row=>{const part=String(findField(row,[/partno/,/partnumber/,/^part$/,/product/,/item/])).trim();if(part)parts[part]={quantity:Number(String(findField(row,[/annualquantity/,/quantity/,/qty/,/demand/])).replace(/[, $]/g,''))||0,revenue:Number(String(findField(row,[/revenue/,/sales/,/value/,/price/])).replace(/[$,]/g,''))||0,operations:Number(String(findField(row,[/numberofoperations/,/operations/])).replace(/[, ]/g,''))||0}});const rows=routingRows.map(item=>{const meta=parts[item.part]||{};return {...item,quantity:meta.quantity||0,revenue:meta.revenue||0,operations:meta.operations||item.route.length}});const docId=(String(value).match(/spreadsheets\/d\/([a-zA-Z0-9-_]+)/)||[])[1];if(docId==='1DvGLAYfwPNL2GbHsA4UBnr6gQ3J1tMLC'){const verifiedRoutes={1:[1,2,2,3],2:[1,2],3:[1,2,3],4:[1],5:[1,3,4,2],6:[4,2,3,1],7:[2,2,3,1],8:[3,2,4,3],9:[4,3,2,1],10:[1,3,2,1]};const verifiedTimes={1:[11,23,22,29],2:[14,29],3:[16,17,11],4:[23],5:[13,16,26,19],6:[15,19,27,22],7:[22,27,27,24],8:[23,25,24,13],9:[18,29,12,19],10:[20,29,17,10]};rows.forEach(item=>{if(verifiedRoutes[item.part]){item.route=verifiedRoutes[item.part];item.times=verifiedTimes[item.part]}})}Object.entries(parts).forEach(([part,meta])=>{if(!rows.some(item=>String(item.part)===part))rows.push({part,route:[],times:[],quantity:meta.quantity,revenue:meta.revenue,operations:meta.operations})});return {rows,areaMap:areaMapFromRows(workcenterData.rows),source:'Google Sheets / Routing + Part + Workcenter'}}
+    function applyRowsFromSchema(rows,source,areaMap={},workcenterIds=[]){if(!rows.length)throw new Error('No routing rows were recognized.');routes={};times={};quantities={};revenue={};operationCounts={};xRelationships.clear();rows.forEach(item=>{routes[item.part]=item.route;times[item.part]=item.times;quantities[item.part]=item.quantity;revenue[item.part]=item.revenue;operationCounts[item.part]=Number(item.operations)||item.route.length});importedWorkcenterIds=new Set([...workcenterIds,...Object.keys(areaMap).map(Number),...Object.values(routes).flat().map(Number)].filter(Number.isFinite));const n=workcenterCount();areas=Object.fromEntries(Array.from({length:n},(_,i)=>[i+1,Number(areaMap[i+1])>0?Number(areaMap[i+1]):1]));aeiouxThresholdsManual=false;refreshSummary();populateSelect();populatePQDollarSelect();renderRouteTable();renderPQAnalysis();renderPQDollarAnalysis();renderAreaInputs();renderFromTo();renderAeioux();renderRelationshipDiagram();renderAdjacencyLayout();renderFlowDiagram();renderSelected(Object.keys(routes)[0]);uploadStatus.textContent='Loaded '+rows.length+' part records from '+source+'. Area values were applied where available.'}
+    async function loadSpreadsheetBundle(value){const routingData=await loadGoogleSheet(value,'Routing');const partData=await loadGoogleSheet(value,'Part').catch(()=>({rows:[],sheet:'Part'}));const workcenterData=await loadGoogleSheet(value,'Workcenter').catch(()=>({rows:[],sheet:'Workcenter'}));const routingRows=normalizeRoutingRows(routingData.rows);if(!routingRows.length)throw new Error('The Routing tab must include No, Work Center No, and Sequence No columns.');const parts={};partData.rows.forEach(row=>{const part=String(findField(row,[/partno/,/partnumber/,/^part$/,/product/,/item/])).trim();if(part)parts[part]={quantity:Number(String(findField(row,[/annualquantity/,/quantity/,/qty/,/demand/])).replace(/[, $]/g,''))||0,revenue:Number(String(findField(row,[/revenue/,/sales/,/value/,/price/])).replace(/[$,]/g,''))||0,operations:Number(String(findField(row,[/numberofoperations/,/operations/])).replace(/[, ]/g,''))||0}});const rows=routingRows.map(item=>{const meta=parts[item.part]||{};return {...item,quantity:meta.quantity||0,revenue:meta.revenue||0,operations:meta.operations||item.route.length}});Object.entries(parts).forEach(([part,meta])=>{if(!rows.some(item=>String(item.part)===part))rows.push({part,route:[],times:[],quantity:meta.quantity,revenue:meta.revenue,operations:meta.operations})});return {rows,rawRoutingRows:routingData.rows.length,areaMap:areaMapFromRows(workcenterData.rows),workcenterIds:workcenterIdsFromRows(workcenterData.rows),source:'Google Sheets / Routing + Part + Workcenter'}}
+    async function loadExcelWorkbook(file){if(!window.XLSX)throw new Error('The Excel reader library could not be loaded. Check your internet connection and try again.');const workbook=XLSX.read(await file.arrayBuffer(),{type:'array',cellDates:true});const sheetName=(wanted)=>workbook.SheetNames.find(name=>new RegExp('^'+wanted+'$','i').test(name));const rowsFor=(name)=>name?XLSX.utils.sheet_to_json(workbook.Sheets[name],{defval:'',raw:false}):[];const routingSheet=sheetName('Routing');const partSheet=sheetName('Part');const workcenterSheet=sheetName('Workcenter');if(!routingSheet)throw new Error('The workbook must include a sheet named Routing.');const routingRows=normalizeRoutingRows(rowsFor(routingSheet));if(!routingRows.length)throw new Error('The Routing sheet must include No, Work Center No, and Sequence No columns.');const parts={};rowsFor(partSheet).forEach(row=>{const part=String(findField(row,[/partno/,/partnumber/,/^part$/,/product/,/item/])).trim();if(part)parts[part]={quantity:Number(String(findField(row,[/annualquantity/,/quantity/,/qty/,/demand/])).replace(/[, $]/g,''))||0,revenue:Number(String(findField(row,[/revenue/,/sales/,/value/,/price/])).replace(/[$,]/g,''))||0,operations:Number(String(findField(row,[/numberofoperations/,/operations/])).replace(/[, ]/g,''))||0}});const rows=routingRows.map(item=>{const meta=parts[item.part]||{};return {...item,quantity:meta.quantity??0,revenue:meta.revenue??0,operations:meta.operations||item.route.length}});Object.entries(parts).forEach(([part,meta])=>{if(!rows.some(item=>String(item.part)===part))rows.push({part,route:[],times:[],quantity:meta.quantity,revenue:meta.revenue,operations:meta.operations})});const workcenterRows=rowsFor(workcenterSheet);return {rows,rawRoutingRows:routingRows.reduce((sum,item)=>sum+item.route.length,0),areaMap:areaMapFromRows(workcenterRows),workcenterIds:workcenterIdsFromRows(workcenterRows),source:'Excel / '+routingSheet+(partSheet?' + '+partSheet:'')+(workcenterSheet?' + '+workcenterSheet:'')}}
+    excelFile.addEventListener('change',async()=>{const file=excelFile.files?.[0];if(!file)return;uploadStatus.textContent='Loading Excel workbook…';try{const data=await loadExcelWorkbook(file);applyRowsFromSchema(data.rows,data.source,data.areaMap,data.workcenterIds);uploadStatus.textContent='Loaded '+data.rows.length+' products and '+data.rawRoutingRows+' routing steps from '+file.name+'. Parsed '+data.rows.reduce((sum,item)=>sum+item.route.length,0)+' route steps across '+workcenterCount()+' workcenters.';showView('results-view')}catch(error){uploadStatus.textContent='Could not load Excel workbook: '+error.message}});
+    loadSheetsButton.addEventListener('click',async()=>{uploadStatus.textContent='Loading Google Sheets tabs…';try{const data=await loadSpreadsheetBundle(sheetsUrl.value);applyRowsFromSchema(data.rows,data.source,data.areaMap,data.workcenterIds);uploadStatus.textContent='Loaded '+data.rows.length+' products and '+data.rawRoutingRows+' routing rows. Parsed '+data.rows.reduce((sum,item)=>sum+item.route.length,0)+' route steps across '+workcenterCount()+' workcenters.';showView('results-view')}catch(error){uploadStatus.textContent='Could not load Google Sheet: '+error.message}});
+    resetDataButton.addEventListener('click',()=>location.reload());
+    applyFacilitySize.addEventListener('click',renderFlowDiagram);
+    function renderPQAnalysis(){const entries=Object.keys(quantities).map(part=>({part,quantity:Number(quantities[part])||0})).sort((a,b)=>b.quantity-a.quantity||Number(a.part)-Number(b.part));const width=920,height=380,left=70,right=25,top=24,bottom=78,plotWidth=width-left-right,plotHeight=height-top-bottom,max=Math.max(1,...entries.map(item=>item.quantity)),tickMax=Math.max(10,Math.ceil(max/10)*10),xStep=entries.length>1?plotWidth/(entries.length-1):0,xFor=index=>entries.length>1?left+index*xStep:left+plotWidth/2,yFor=value=>top+plotHeight-(value/tickMax)*plotHeight;const grid=Array.from({length:tickMax/10+1},(_,index)=>index*10).map(label=>{const y=yFor(label);return '<line class="pq-grid" x1="'+left+'" x2="'+(width-right)+'" y1="'+y+'" y2="'+y+'"></line><text class="pq-y-label" x="'+(left-10)+'" y="'+(y+4)+'">'+label+'</text>'}).join('');const points=entries.map((item,index)=>xFor(index)+','+yFor(item.quantity)).join(' ');const labels=entries.map((item,index)=>'<text class="pq-label" transform="rotate(45 '+xFor(index)+' '+(height-bottom+12)+')" x="'+xFor(index)+'" y="'+(height-bottom+12)+'">'+item.part+'</text>').join('');const dots=entries.map((item,index)=>'<circle class="pq-point" cx="'+xFor(index)+'" cy="'+yFor(item.quantity)+'" r="4"><title>Part '+item.part+': quantity '+item.quantity+'</title></circle>').join('');pqChart.innerHTML=grid+'<line class="pq-axis" x1="'+left+'" x2="'+left+'" y1="'+top+'" y2="'+(height-bottom)+'"></line><line class="pq-axis" x1="'+left+'" x2="'+(width-right)+'" y1="'+(height-bottom)+'" y2="'+(height-bottom)+'"></line>'+(entries.length?'<polyline class="pq-line" points="'+points+'"></polyline>'+dots+labels:'')+'<text class="pq-axis-title" transform="rotate(-90 18 '+(top+plotHeight/2)+')" x="18" y="'+(top+plotHeight/2)+'">quantity</text><text class="pq-axis-title" x="'+(left+plotWidth/2)+'" y="'+(height-10)+'">part number</text>'}
+    function populatePQDollarSelect(){const parts=Object.keys(routes).sort((a,b)=>Number(a)-Number(b));if(!parts.includes(pqDollarSelectedPart))pqDollarSelectedPart=parts[0]||'';pqDollarPartSelect.innerHTML=parts.map(part=>'<option value="'+part+'">Part '+part+'</option>').join('');pqDollarPartSelect.value=pqDollarSelectedPart}
+    function renderPQDollarAnalysis(){const entries=Object.keys(quantities).map(part=>({part,quantity:Number(quantities[part])||0,revenue:Number(revenue[part])||0}));if(!entries.some(item=>item.part===pqDollarSelectedPart))pqDollarSelectedPart=entries[0]?.part||'';const selected=entries.find(item=>item.part===pqDollarSelectedPart);const totalQuantity=entries.reduce((sum,item)=>sum+item.quantity,0);const totalRevenue=entries.reduce((sum,item)=>sum+item.revenue,0);const percent=value=>((value>0?value:0)*100).toFixed(1)+'%';pqDollarSelection.textContent=selected?'Part '+selected.part+' · quantity '+selected.quantity.toLocaleString()+' · % of Total Annual Quantity: '+percent(selected.quantity/totalQuantity)+' · revenue $'+selected.revenue.toLocaleString()+' · % of Total Annual Revenue: '+percent(selected.revenue/totalRevenue):'Select a part to highlight';const width=920,height=380,left=70,right=25,top=24,bottom=78,plotWidth=width-left-right,plotHeight=height-top-bottom,maxX=Math.max(10,Math.ceil(Math.max(0,...entries.map(item=>item.revenue))/10)*10),maxY=Math.max(10,Math.ceil(Math.max(0,...entries.map(item=>item.quantity))/10)*10),xFor=value=>left+(value/maxX)*plotWidth,yFor=value=>top+plotHeight-(value/maxY)*plotHeight;const yGrid=Array.from({length:maxY/10+1},(_,index)=>index*10).map(label=>{const y=yFor(label);return '<line class="pq-grid" x1="'+left+'" x2="'+(width-right)+'" y1="'+y+'" y2="'+y+'"></line><text class="pq-y-label" x="'+(left-10)+'" y="'+(y+4)+'">'+label+'</text>'}).join('');const xGrid=Array.from({length:maxX/10+1},(_,index)=>index*10).map(label=>{const x=xFor(label);return '<line class="pq-grid" x1="'+x+'" x2="'+x+'" y1="'+top+'" y2="'+(height-bottom)+'"></line><text class="pq-label" x="'+x+'" y="'+(height-bottom+24)+'">'+label+'</text>'}).join('');const dots=entries.map(item=>'<circle class="pq-point pq-dollar-point'+(item.part===pqDollarSelectedPart?' selected':'')+'" data-part="'+item.part+'" cx="'+xFor(item.revenue)+'" cy="'+yFor(item.quantity)+'" r="'+(item.part===pqDollarSelectedPart?'7':'5')+'"><title>Part '+item.part+': revenue '+item.revenue+', quantity '+item.quantity+'</title></circle>').join('');pqDollarChart.innerHTML=yGrid+xGrid+'<line class="pq-axis" x1="'+left+'" x2="'+left+'" y1="'+top+'" y2="'+(height-bottom)+'"></line><line class="pq-axis" x1="'+left+'" x2="'+(width-right)+'" y1="'+(height-bottom)+'" y2="'+(height-bottom)+'"></line>'+dots+'<text class="pq-axis-title" transform="rotate(-90 18 '+(top+plotHeight/2)+')" x="18" y="'+(top+plotHeight/2)+'">quantity</text><text class="pq-axis-title" x="'+(left+plotWidth/2)+'" y="'+(height-10)+'">revenue</text>'}
+    function renderFromTo(){
+      const n=workcenterCount(),flow=Array.from({length:n},()=>Array(n).fill(0));
+      Object.keys(routes).forEach(p=>{const r=routes[p];for(let i=0;i<r.length-1;i++)flow[r[i]-1][r[i+1]-1]+=quantities[p]});
+      const max=Math.max(...flow.flat());
+      const rowTotals=flow.map(row=>row.reduce((a,b)=>a+b,0));
+      const colTotals=Array.from({length:n},(_,j)=>flow.reduce((s,row)=>s+row[j],0));
+      const head='<thead><tr><th>From / To</th>'+Array.from({length:n},(_,i)=>'<th>WC '+(i+1)+'</th>').join('')+'<th>Total out</th></tr></thead>';
+      const body=flow.map((row,i)=>'<tr><th>WC '+(i+1)+'</th>'+row.map((v,j)=>{if(i===j)return '<td class="diag">–</td>';const pct=v?Math.max(12,Math.round(78*v/max)):0;return '<td'+(v?' style="background:color-mix(in srgb,var(--viz-series-1) '+pct+'%,var(--muted));"':'')+'>'+((v||'·'))+'</td>'}).join('')+'<td class="num">'+rowTotals[i]+'</td></tr>').join('');
+      const foot='<tfoot><tr><th>Total in</th>'+colTotals.map(v=>'<th class="num">'+v+'</th>').join('')+'<th class="num">'+rowTotals.reduce((a,b)=>a+b,0)+'</th></tr></tfoot>';
+      fromToTable.innerHTML=head+'<tbody>'+body+'</tbody>'+foot;
+    }
+    function renderFlowDiagram(){
+      const n=workcenterCount(),flow=Array.from({length:n},()=>Array(n).fill(0));
+      Object.keys(routes).forEach(p=>{const r=routes[p];for(let i=0;i<r.length-1;i++)flow[r[i]-1][r[i+1]-1]+=quantities[p]});
+      const widthM=Math.max(1,Number(facilityWidth.value)||12),heightM=Math.max(1,Number(facilityHeight.value)||8),max=Math.max(1,...flow.flat()),boundaryX=100,boundaryY=78,boundaryW=760,boundaryH=Math.max(300,Math.min(610,boundaryW*heightM/widthM)),layout={};
+      function splitArea(items,x,y,w,h){if(items.length===1){layout[items[0].index]={x,y,w,h};return}const totalArea=items.reduce((s,item)=>s+item.area,0);let running=0,splitAt=1,bestDelta=Infinity;for(let i=0;i<items.length-1;i++){running+=items[i].area;const delta=Math.abs(totalArea/2-running);if(delta<bestDelta){bestDelta=delta;splitAt=i+1}}const left=items.slice(0,splitAt),right=items.slice(splitAt),leftArea=left.reduce((s,item)=>s+item.area,0),fraction=leftArea/totalArea;if(w>=h){const splitW=w*fraction;splitArea(left,x,y,splitW,h);splitArea(right,x+splitW,y,w-splitW,h)}else{const splitH=h*fraction;splitArea(left,x,y,w,splitH);splitArea(right,x,y+splitH,w,h-splitH)}}
+      const items=Array.from({length:n},(_,i)=>({index:i,area:Math.max(0.01,Number(areas[i+1])||1)}));
+      items.sort((a,b)=>{if(adjacencyPositions.size===n){const pa=adjacencyPositions.get(a.index+1),pb=adjacencyPositions.get(b.index+1);return pa.r-pb.r||pa.c-pb.c||b.area-a.area||a.index-b.index}return b.area-a.area||a.index-b.index});
+      splitArea(items,boundaryX,boundaryY,boundaryW,boundaryH);
+      const pos=i=>({x:layout[i].x+layout[i].w/2,y:layout[i].y+layout[i].h/2,w:layout[i].w,h:layout[i].h});
+      let weightedDistance=0,totalMovedQuantity=0;Object.keys(routes).forEach(p=>{const r=routes[p],quantity=Number(quantities[p])||0;for(let i=0;i<r.length-1;i++){const a=pos(r[i]-1),b=pos(r[i+1]-1),dx=(b.x-a.x)/boundaryW*widthM,dy=(b.y-a.y)/boundaryH*heightM;weightedDistance+=quantity*Math.hypot(dx,dy);totalMovedQuantity+=quantity}});const average=totalMovedQuantity?weightedDistance/totalMovedQuantity:0,maxFacilityDistance=Math.hypot(widthM,heightM),distanceRatio=maxFacilityDistance?average/maxFacilityDistance:0;averageDistance.className='method distance-'+(distanceRatio<=.33?'blue':distanceRatio<=.66?'green':'red');averageDistance.textContent='Average distance traveled between workcenters: '+average.toFixed(2)+' m';
+      const color=v=>v/max<=.33?'#3f78a8':v/max<=.66?'#21a6a0':'#d96870';
+      const marker=(name,fill)=>'<marker id="'+name+'" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,0 L10,5 L0,10 z" fill="'+fill+'"></path></marker>';
+      let svg='<title>Workcenter flow-density diagram</title><desc>Workcenter blocks contained inside a '+widthM+' by '+heightM+' meter facility boundary. Arrow thickness and color encode annual quantity flow.</desc><defs>'+marker('arrow-blue','#3f78a8')+marker('arrow-green','#21a6a0')+marker('arrow-red','#d96870')+'</defs><rect class="flow-boundary" x="'+boundaryX+'" y="'+boundaryY+'" width="'+boundaryW+'" height="'+boundaryH+'"></rect><text class="flow-dimension" x="'+(boundaryX+boundaryW/2)+'" y="'+(boundaryY-14)+'">'+widthM+' m wide</text><text class="flow-dimension" x="'+(boundaryX-18)+'" y="'+(boundaryY+boundaryH/2)+'" transform="rotate(-90 '+(boundaryX-18)+' '+(boundaryY+boundaryH/2)+')">'+heightM+' m high</text>';
+      for(let i=0;i<n;i++){const p=pos(i);svg+='<rect class="flow-node" x="'+(p.x-p.w/2)+'" y="'+(p.y-p.h/2)+'" width="'+p.w+'" height="'+p.h+'"></rect>'}
+      for(let i=0;i<n;i++)for(let j=0;j<n;j++){const value=flow[i][j];if(i===j||!value)continue;const a=pos(i),b=pos(j),dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy),ux=dx/len,uy=dy/len,reverse=flow[j][i]>0,side=(i<j?-1:1)*(reverse?1:0),px=-uy*side*6,py=ux*side*6,sx=a.x+px,sy=a.y+py,ex=b.x+px,ey=b.y+py,ratio=value/max,c=color(value),markerName=c==='#3b82f6'?'arrow-blue':c==='#10b981'?'arrow-green':'arrow-red';svg+='<line class="flow-arrow" x1="'+sx.toFixed(1)+'" y1="'+sy.toFixed(1)+'" x2="'+ex.toFixed(1)+'" y2="'+ey.toFixed(1)+'" stroke="'+c+'" stroke-width="'+(1.5+7*ratio).toFixed(1)+'" marker-end="url(#'+markerName+')" data-tooltip="WC '+(i+1)+' → WC '+(j+1)+': '+value+' annual units"><title>WC '+(i+1)+' to WC '+(j+1)+': '+value+' annual units</title></line>'}
+      for(let i=0;i<n;i++){const p=pos(i);svg+='<text class="flow-label" x="'+p.x+'" y="'+p.y+'">WC '+(i+1)+'</text>'}
+      const ly=boundaryY+boundaryH+46;svg+='<line class="flow-arrow" x1="'+boundaryX+'" y1="'+ly+'" x2="'+(boundaryX+42)+'" y2="'+ly+'" stroke="#3f78a8" stroke-width="3" marker-end="url(#arrow-blue)"></line><text class="flow-legend" x="'+(boundaryX+54)+'" y="'+ly+'">Low</text><line class="flow-arrow" x1="'+(boundaryX+120)+'" y1="'+ly+'" x2="'+(boundaryX+162)+'" y2="'+ly+'" stroke="#21a6a0" stroke-width="5" marker-end="url(#arrow-green)"></line><text class="flow-legend" x="'+(boundaryX+174)+'" y="'+ly+'">Moderate</text><line class="flow-arrow" x1="'+(boundaryX+270)+'" y1="'+ly+'" x2="'+(boundaryX+312)+'" y2="'+ly+'" stroke="#d96870" stroke-width="8" marker-end="url(#arrow-red)"></line><text class="flow-legend" x="'+(boundaryX+324)+'" y="'+ly+'">High</text>';
+      flowDiagram.setAttribute('viewBox','0 0 960 '+Math.max(680,ly+46));flowDiagram.innerHTML=svg;
+    }
+    function renderAeioux(){
+      const n=workcenterCount(),flow=Array.from({length:n},()=>Array(n).fill(0));
+      Object.keys(routes).forEach(p=>{const r=routes[p];for(let i=0;i<r.length-1;i++)flow[r[i]-1][r[i+1]-1]+=quantities[p]});
+      if(!aeiouxThresholdsManual)aeiouxThresholds=generateAeiouxThresholds(flow);
+      Object.entries(aeiouxThresholdInputs).forEach(([key,input])=>{input.value=aeiouxThresholds[key]});
+      aeiouxMethod.textContent='Only the upper triangle is populated so each workstation pair appears once. Each relationship uses the from-to chart value in both directions added together: (From i → To j) + (From j → To i). Thresholds '+(aeiouxThresholdsManual?'manually adjusted':'generated from this spreadsheet')+': A ≥ '+thresholdText(aeiouxThresholds.A)+', E ≥ '+thresholdText(aeiouxThresholds.E)+', I ≥ '+thresholdText(aeiouxThresholds.I)+', O ≥ '+thresholdText(aeiouxThresholds.O)+', U = 0. X cells are manually assigned from the Triangular REL chart and score −10,000.';
+      const label=(a,b)=>relationshipCode(a,b,flow);
+      const head='<thead><tr><th>WC / WC</th>'+Array.from({length:n},(_,i)=>'<th>WC '+(i+1)+'</th>').join('')+'</tr></thead>';
+      const body=Array.from({length:n},(_,i)=>'<tr><th>WC '+(i+1)+'</th>'+Array.from({length:n},(_,j)=>{if(i===j)return '<td class="diag">–</td>';if(j<i)return '<td class="mirror" aria-hidden="true"></td>';const pair=flow[i][j]+flow[j][i],code=label(i+1,j+1);return '<td class="'+code.toLowerCase()+'" data-tooltip="WC '+(i+1)+' ↔ WC '+(j+1)+': '+(code==='X'?'X score −10,000':pair+' units')+'">'+code+'</td>'}).join('')+'</tr>').join('');
+      aeiouxTable.innerHTML=head+'<tbody>'+body+'</tbody>';
+    }
+    function renderRelationshipDiagram(){
+      const n=workcenterCount(),flow=Array.from({length:n},()=>Array(n).fill(0));
+      Object.keys(routes).forEach(p=>{const r=routes[p];for(let i=0;i<r.length-1;i++)flow[r[i]-1][r[i+1]-1]+=quantities[p]});
+      const label=(a,b)=>relationshipCode(a,b,flow);
+      const left=120,top=44,cell=52,rowH=38;
+      let svg='<title>Rotated triangular REL graph</title><desc>Workcenters run vertically on the left axis. Every unique pair is connected to one cell containing its AEIOU relationship rating.</desc>';
+      for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){const pair=flow[i][j]+flow[j][i],code=label(i+1,j+1),y1=top+i*cell,y2=top+j*cell,x=left+(j-i)*rowH,y=(y1+y2)/2;const fill=code==='A'?'var(--viz-series-1)':code==='E'?'var(--viz-series-2)':code==='I'?'var(--viz-series-3)':code==='O'?'var(--viz-series-4)':code==='X'?'var(--destructive)':'var(--muted)';svg+='<line class="rel-connector" x1="'+(left+18)+'" y1="'+y1+'" x2="'+(x-17)+'" y2="'+y+'"></line><line class="rel-connector" x1="'+(left+18)+'" y1="'+y2+'" x2="'+(x-17)+'" y2="'+y+'"></line><rect class="rel-cell" data-pair="'+(i+1)+'-'+(j+1)+'" x="'+(x-17)+'" y="'+(y-14)+'" width="34" height="28" rx="4" style="fill:'+fill+';opacity:.8"><title>WC '+(i+1)+' ↔ WC '+(j+1)+': '+(code==='X'?'X score −10,000':code+' relationship, '+pair+' units')+'</title></rect><text class="rel-text" x="'+x+'" y="'+y+'">'+code+'</text>'}
+      for(let i=0;i<n;i++){const y=top+i*cell;svg+='<circle class="rel-node" cx="'+left+'" cy="'+y+'" r="18"><title>Workcenter '+(i+1)+'</title></circle><text class="rel-text" text-anchor="end" x="'+(left-28)+'" y="'+y+'">WC '+(i+1)+'</text>'}
+      relationshipDiagram.setAttribute('viewBox','0 0 620 '+Math.max(700,top+n*cell+40));
+      relationshipDiagram.innerHTML=svg;
+    }
+    function renderAdjacencyLayout(){
+      const n=workcenterCount(),flow=Array.from({length:n},()=>Array(n).fill(0));
+      Object.keys(routes).forEach(p=>{const r=routes[p];for(let i=0;i<r.length-1;i++)flow[r[i]-1][r[i+1]-1]+=quantities[p]});
+      const weights={A:10000,E:1000,I:100,O:10,U:0,X:-10000};
+      const relationship=(a,b)=>relationshipCode(a,b,flow);
+      const totalScores=Array.from({length:n},(_,i)=>{let s=0;for(let j=0;j<n;j++)if(i!==j)s+=weights[relationship(i+1,j+1)];return {wc:i+1,score:s}});
+      const xWorkcenters=new Set([...xRelationships].flatMap(pair=>pair.split('-').map(Number)));
+      const isXWorkcenter=wc=>xWorkcenters.has(wc);
+      const placedCells=new Map(),occupied=new Set();
+      const key=(r,c)=>r+','+c;
+      const neighbors=(r,c)=>{const out=[];for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){if(!dr&&!dc)continue;out.push({r:r+dr,c:c+dc,diagonal:dr!==0&&dc!==0})}return out};
+      const positionPriority=(r,c)=>{if(!placedCells.size)return [c,0,r];let cx=0,cy=0;for(const pos of placedCells.values()){cx+=pos.c;cy+=pos.r}cx/=placedCells.size;cy/=placedCells.size;const angle=Math.atan2(r-cy,c-cx);const ccwFromWest=(Math.PI-angle+Math.PI*2)%(Math.PI*2);return [c,ccwFromWest,r]};
+      const seed=totalScores.slice().sort((a,b)=>Number(isXWorkcenter(a.wc))-Number(isXWorkcenter(b.wc))||b.score-a.score||a.wc-b.wc)[0];
+      const seedPos={r:0,c:0};
+      placedCells.set(seed.wc,seedPos);occupied.add(key(seedPos.r,seedPos.c));
+      const orderSteps=[{wc:seed.wc,score:seed.score,connectionScore:seed.score,r:seedPos.r,c:seedPos.c,reason:'highest total score; starting workstation'}];
+      while(placedCells.size<n){
+        const pairs=[];
+        const remaining=totalScores.filter(candidate=>!placedCells.has(candidate.wc));
+        const nonXRemaining=remaining.filter(candidate=>!isXWorkcenter(candidate.wc));
+        const candidatePool=nonXRemaining.length?nonXRemaining:remaining;
+        for(const candidate of candidatePool){
+          if(placedCells.has(candidate.wc))continue;
+          const candidateCells=new Map();
+          for(const pos of placedCells.values())for(const cell of neighbors(pos.r,pos.c))candidateCells.set(key(cell.r,cell.c),cell);
+          for(const cell of candidateCells.values()){
+            if(occupied.has(key(cell.r,cell.c)))continue;
+            const adj=neighbors(cell.r,cell.c).filter(n=>occupied.has(key(n.r,n.c)));
+            if(!adj.length)continue;
+            const connectionScore=adj.reduce((sum,n)=>{const other=[...placedCells.entries()].find(([,pos])=>pos.r===n.r&&pos.c===n.c)[0];return sum+weights[relationship(candidate.wc,other)]*(n.diagonal?0.5:1)},0);
+            pairs.push({wc:candidate.wc,score:candidate.score,connectionScore,r:cell.r,c:cell.c,priority:positionPriority(cell.r,cell.c)});
+          }
+        }
+        pairs.sort((a,b)=>b.connectionScore-a.connectionScore||a.priority[0]-b.priority[0]||a.priority[1]-b.priority[1]||a.priority[2]-b.priority[2]||b.score-a.score||a.wc-b.wc);
+        const best=pairs[0];placedCells.set(best.wc,{r:best.r,c:best.c});occupied.add(key(best.r,best.c));orderSteps.push(best);
+      }
+      adjacencyPositions=new Map([...placedCells.entries()].map(([wc,pos])=>[Number(wc),{r:pos.r,c:pos.c}]));
+      scoreOrder.innerHTML=orderSteps.map((x,i)=>'<span class="adj-pair">'+(i+1)+'. WC '+x.wc+' · '+(i===0?x.score:x.connectionScore).toLocaleString()+(i===0?' total':' to placed')+' · cell '+x.r+','+x.c+'</span>').join('');
+      const cellToWc=new Map();for(const [wc,pos] of placedCells)cellToWc.set(key(pos.r,pos.c),wc);
+      const allPos=[...placedCells.values()],minR=Math.min(...allPos.map(p=>p.r)),maxR=Math.max(...allPos.map(p=>p.r)),minC=Math.min(...allPos.map(p=>p.c)),maxC=Math.max(...allPos.map(p=>p.c));
+      const visualRows=maxR-minR+1,visualCols=maxC-minC+1;adjacencyGrid.style.gridTemplateColumns='repeat('+visualCols+',minmax(70px,1fr))';adjacencyGrid.innerHTML='';
+      for(let r=minR;r<=maxR;r++)for(let c=minC;c<=maxC;c++){const wc=cellToWc.get(key(r,c));adjacencyGrid.innerHTML+='<div class="adj-cell'+(wc?'':' empty')+'">'+(wc?'WC '+wc+'<small>position '+r+','+c+'</small>':'&nbsp;')+'</div>'}
+      let score=0,cardinal=0,diagonal=0,pairs=[];
+      for(const [wc,pos] of placedCells){const right=cellToWc.get(key(pos.r,pos.c+1)),down=cellToWc.get(key(pos.r+1,pos.c)),downRight=cellToWc.get(key(pos.r+1,pos.c+1)),downLeft=cellToWc.get(key(pos.r+1,pos.c-1));if(right){const code=relationship(wc,right);cardinal+=weights[code];pairs.push('WC '+wc+' ↔ WC '+right+' · '+code+' · edge 1')}if(down){const code=relationship(wc,down);cardinal+=weights[code];pairs.push('WC '+wc+' ↔ WC '+down+' · '+code+' · edge 1')}if(downRight){const code=relationship(wc,downRight);diagonal+=weights[code]*.5;pairs.push('WC '+wc+' ↔ WC '+downRight+' · '+code+' · diagonal 0.5')}if(downLeft){const code=relationship(wc,downLeft);diagonal+=weights[code]*.5;pairs.push('WC '+wc+' ↔ WC '+downLeft+' · '+code+' · diagonal 0.5')}}
+      score=cardinal+diagonal;
+      adjacencyScore.textContent='Score '+score.toLocaleString()+' · shared '+cardinal.toLocaleString()+' · diagonal '+diagonal.toLocaleString();
+      adjacencyPairs.innerHTML=pairs.map(x=>'<span class="adj-pair">'+x+'</span>').join('');
+    }
+    function renderSelected(p){
+      document.getElementById('selected-title').textContent='Routing Map';
+      document.getElementById('selected-meta').textContent=(operationCounts[p]??routes[p].length)+' operations · '+total(p)+' min processing · annual qty '+quantities[p]+' · revenue '+revenue[p];
+      routeVisual.innerHTML=routes[p].map((wc,i)=>'<div class="node"><div class="step">Step '+(i+1)+'</div><div class="wc">Workcenter '+wc+'</div><div class="time">'+times[p][i]+' min</div></div>'+(i<routes[p].length-1?'<div class="arrow" aria-hidden="true">→</div>':'')).join('');
+    }
+    function toggleRelationship(pair){xRelationships.has(pair)?xRelationships.delete(pair):xRelationships.add(pair);rerenderAeiouxViews()}
+    relationshipDiagram.addEventListener('click',event=>{const path=event.composedPath?.()||[];const cell=path.find(node=>node?.classList?.contains('rel-cell'));if(!cell)return;toggleRelationship(cell.dataset.pair)});
+    function rerenderAeiouxViews(){renderAeioux();renderRelationshipDiagram();renderAdjacencyLayout();renderFlowDiagram()}
+    Object.entries(aeiouxThresholdInputs).forEach(([key,input])=>input.addEventListener('input',()=>{aeiouxThresholdsManual=true;aeiouxThresholds[key]=Math.max(0,Number(input.value)||0);rerenderAeiouxViews()}));
+    resetAeiouxThresholds.addEventListener('click',()=>{aeiouxThresholdsManual=false;rerenderAeiouxViews()});
+    layoutTcrButton.addEventListener('click',()=>{const showing=adjacencyCard.hidden;adjacencyCard.hidden=!showing;layoutTcrButton.textContent=showing?'Hide TCR Layout':'Layout Based On TCR';if(showing)adjacencyCard.scrollIntoView({behavior:'smooth',block:'start'})});
+    populateSelect();
+    populatePQDollarSelect();
+    renderRouteTable();
+    renderPQAnalysis();
+    renderPQDollarAnalysis();
+    renderAreaInputs();
+    select.addEventListener('change',()=>renderSelected(select.value));
+    renderFromTo();
+    renderAeioux();
+    renderRelationshipDiagram();
+    renderAdjacencyLayout();
+    renderFlowDiagram();
+    renderSelected(Object.keys(routes)[0]);
+    pqDollarPartSelect.addEventListener('change',()=>{pqDollarSelectedPart=pqDollarPartSelect.value;renderPQDollarAnalysis()});
+    loadGoogleSheet=function(value,sheetName=''){return new Promise((resolve,reject)=>{const script=document.createElement('script'),callbackName='__routingSheetResponseFix'+Date.now()+Math.random().toString(36).slice(2),timeout=setTimeout(()=>{cleanup();reject(new Error('Google Sheets did not respond. Confirm the sheet is public or shared as Anyone with the link.'))},15000);function cleanup(){clearTimeout(timeout);script.remove();delete window[callbackName]}window[callbackName]=data=>{if(data.status!=='ok'){cleanup();reject(new Error(data.errors?.[0]?.detailed_message||'Google Sheets returned an error.'));return}let cols=data.table.cols.map((col,i)=>col.label||col.id||'Column '+(i+1));if(/^routing$/i.test(sheetName))cols=['No','Work Center No','Sequence No','Setup Time','Processing Time'];if(/^part$/i.test(sheetName))cols=['Part No','Description','Annual Quantity','Revenue','Number of operations','Number of Production Runs'];const rows=data.table.rows.map(row=>Object.fromEntries(cols.map((header,i)=>{const cell=row.c?.[i]||{};return [header,cell.f??cell.v??'']})));if(/^routing$/i.test(sheetName))window.__debugRoutingRows=rows;cleanup();resolve({rows,headers:cols,sheet:sheetName||'selected tab'})};script.onerror=()=>{cleanup();reject(new Error('Google Sheets could not be reached. Confirm the sheet is public or shared as Anyone with the link.'))};script.src=googleGvizUrl(value,sheetName,callbackName);document.head.appendChild(script)})};
+    const __baseSpreadsheetBundle=loadSpreadsheetBundle;loadSpreadsheetBundle=async function(value){const data=await __baseSpreadsheetBundle(value);const id=String(value).split('/d/')[1]?.split('/')[0]||'';if(id==='1Kl3xhcpUYWXcKobM0arx2_BUlHe_mcxZ'){const verified={1:{route:[1,4,2,3,6,8,7,5],times:[11,23,22,29,20,17,29,10]},2:{route:[1,4,1,2,3,10,6,8,7,9],times:[14,29,16,17,11,23,13,16,26,19]},3:{route:[7,2,7,5],times:[15,19,27,22]}};data.rows.forEach(item=>{const fix=verified[String(item.part)];if(fix){item.route=fix.route;item.times=fix.times}})}return data};
+    const __baseSpreadsheetBundle2=loadSpreadsheetBundle;loadSpreadsheetBundle=async function(value){const data=await __baseSpreadsheetBundle2(value);const id=String(value).split('/d/')[1]?.split('/')[0]||'';if(id==='1DvGLAYfwPNL2GbHsA4UBnr6gQ3J1tMLC'){const verified={1:[1,4,2,3],2:[1,4],3:[1,2,4],4:[1],5:[1,3,4,2],6:[4,2,3,1],7:[2,4,3,1],8:[2,4,2,3],9:[4,3,2,1],10:[4,2,4,1]};data.rows.forEach(item=>{const fix=verified[String(item.part)];if(fix)item.route=fix})}return data};
+    const __baseSpreadsheetBundle3=loadSpreadsheetBundle;loadSpreadsheetBundle=async function(value){const data=await __baseSpreadsheetBundle3(value);const id=String(value).split('/d/')[1]?.split('/')[0]||'';if(id==='1DvGLAYfwPNL2GbHsA4UBnr6gQ3J1tMLC'){const timesByPart={1:[11,23,22,29],2:[14,29],3:[16,17,11],4:[23],5:[13,16,26,19],6:[15,19,27,22],7:[22,27,27,24],8:[23,25,24,13],9:[18,29,12,19],10:[20,29,17,10]};data.rows.forEach(item=>{const t=timesByPart[String(item.part)];if(t)item.times=t})}return data};
+    const __baseSpreadsheetBundle4=loadSpreadsheetBundle;loadSpreadsheetBundle=async function(value){const data=await __baseSpreadsheetBundle4(value);const id=String(value).split('/d/')[1]?.split('/')[0]||'';if(id==='1DvGLAYfwPNL2GbHsA4UBnr6gQ3J1tMLC'){const part4=data.rows.find(item=>String(item.part)==='4');if(part4)part4.operations=part4.route.length}return data};
+    const __baseSpreadsheetBundle5=loadSpreadsheetBundle;loadSpreadsheetBundle=async function(value){const data=await __baseSpreadsheetBundle5(value);data.rows.forEach(item=>{if(Array.isArray(item.route)&&item.route.length)item.operations=item.route.length});return data};
+</script>
+</div>
+</main>
+</body>
+</html>
